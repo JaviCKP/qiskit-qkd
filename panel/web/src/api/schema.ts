@@ -181,6 +181,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/runs/{job_id}/diagnostics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Run Diagnostics
+         * @description Return simulator-side diagnostics through an explicit opt-in route.
+         */
+        get: operations["get_run_diagnostics_api_runs__job_id__diagnostics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sweeps/estimate": {
         parameters: {
             query?: never;
@@ -1426,6 +1446,42 @@ export interface operations {
         };
     };
     get_run_result_api_runs__job_id__result_get: {
+        parameters: {
+            query?: {
+                /** @description Opt into the simulator-side diagnostics channel. The default response contains observations available to Alice and Bob only. */
+                include_diagnostics?: boolean;
+            };
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_run_diagnostics_api_runs__job_id__diagnostics_get: {
         parameters: {
             query?: never;
             header?: never;

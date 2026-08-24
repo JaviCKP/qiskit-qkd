@@ -151,6 +151,9 @@ def test_artifact_retention_is_least_recently_used(tmp_path: Path) -> None:
     assert second.artifact_size_bytes > 0
 
     assert first.get_result()["payload"].startswith("a")
+    # Python 3.12 on Windows can report the access and completion in the same
+    # coarse monotonic-clock tick. The persisted UTC timestamps still order them.
+    first.last_accessed_at = second.terminal_at
     manager.max_retention_bytes = max(
         first.artifact_size_bytes,
         second.artifact_size_bytes,

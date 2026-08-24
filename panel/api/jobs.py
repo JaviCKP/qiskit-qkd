@@ -1051,7 +1051,10 @@ class JobManager:
             key=lambda record: (
                 record.last_accessed_at
                 or record.terminal_at
-                or record.created_at
+                or record.created_at,
+                record.last_accessed_at_utc
+                or record.finished_at_utc
+                or record.created_at_utc,
             ),
         )
         for record in candidates:

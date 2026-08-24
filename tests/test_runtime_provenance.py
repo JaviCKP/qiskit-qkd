@@ -43,6 +43,7 @@ def test_new_result_has_authoritative_json_safe_runtime_provenance() -> None:
     assert provenance["commit"]
     assert isinstance(provenance["dirty"], bool)
     assert provenance["vcs_metadata_source"] in {
+        "git",
         "setuptools_scm",
         "pep440_local",
         "unavailable",
@@ -56,6 +57,26 @@ def test_new_result_has_authoritative_json_safe_runtime_provenance() -> None:
     assert provenance["backend"] == "unknown"
     assert provenance["backend_source"] == "unavailable"
     assert re.fullmatch(r"[0-9a-f]{64}", provenance["implementation_hash"])
+
+
+def test_runtime_provenance_prefers_live_git_metadata(monkeypatch) -> None:
+    import qiskit_qkd.provenance as provenance_module
+
+    monkeypatch.setattr(
+        provenance_module,
+        "vcs_provenance",
+        lambda: {
+            "commit": "0123456789abcdef",
+            "dirty": False,
+            "source": "git",
+        },
+    )
+
+    observed = provenance_module.runtime_provenance()
+
+    assert observed["commit"] == "0123456789abcdef"
+    assert observed["dirty"] is False
+    assert observed["vcs_metadata_source"] == "git"
 
 
 def test_plain_custom_provenance_cannot_spoof_authoritative_runtime_fields() -> None:

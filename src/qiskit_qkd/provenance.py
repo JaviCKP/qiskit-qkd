@@ -273,7 +273,7 @@ def runtime_provenance(
     backend_name = backend.strip() if isinstance(backend, str) else ""
     if not backend_name:
         backend_name = "unknown"
-    commit, dirty, vcs_source = _build_vcs_metadata()
+    commit, dirty, vcs_source = _runtime_vcs_metadata()
     return {
         "python_version": platform_module.python_version(),
         "platform": _platform_description(),
@@ -311,6 +311,19 @@ def _build_vcs_metadata() -> tuple[str, bool, str]:
     ):
         return value.strip(), dirty, "setuptools_scm"
     return _version_vcs_metadata(PACKAGE_VERSION)
+
+
+def _runtime_vcs_metadata() -> tuple[str, bool, str]:
+    live = vcs_provenance()
+    commit = live.get("commit")
+    dirty = live.get("dirty")
+    if (
+        live.get("source") == "git"
+        and isinstance(commit, str)
+        and isinstance(dirty, bool)
+    ):
+        return commit, dirty, "git"
+    return _build_vcs_metadata()
 
 
 def _version_vcs_metadata(version: str) -> tuple[str, bool, str]:

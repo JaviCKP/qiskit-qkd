@@ -58,6 +58,15 @@ def test_free_space_channel_combines_geometric_and_atmospheric_loss() -> None:
     assert free_space.loss_db == pytest.approx(space.loss_db + 6.0)
 
 
+@pytest.mark.parametrize("channel_type", [FreeSpaceChannel, UnderwaterChannel])
+def test_slotted_space_channel_subclasses_run_base_validation(
+    channel_type: type,
+) -> None:
+    channel = channel_type(distance_km=0.0)
+
+    assert channel.distance_km == 0.0
+
+
 def test_underwater_channel_uses_beer_lambert_extinction_per_meter() -> None:
     channel = UnderwaterChannel(
         distance_km=0.10,

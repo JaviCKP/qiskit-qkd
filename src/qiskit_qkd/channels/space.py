@@ -99,7 +99,7 @@ class FreeSpaceChannel(SpaceChannel):
     pointing_jitter_rad: float = 0.0
 
     def __post_init__(self) -> None:
-        super().__post_init__()
+        SpaceChannel.__post_init__(self)
         object.__setattr__(
             self,
             "atmospheric_extinction_db_km",
@@ -165,7 +165,7 @@ class UnderwaterChannel(SpaceChannel):
     pointing_jitter_rad: float = 0.0
 
     def __post_init__(self) -> None:
-        super().__post_init__()
+        SpaceChannel.__post_init__(self)
         object.__setattr__(
             self,
             "underwater_extinction_m_inv",
