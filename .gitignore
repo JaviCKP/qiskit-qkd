@@ -15,3 +15,14 @@ panel/web/node_modules/
 panel/web/dist/
 panel/web/vitest_output.txt
 panel/web/vitest_report*.json
+panel/web/.shadcn-backup/
+
+# Local experiment runs and superseded campaign snapshots. The curated,
+# checksummed evidence packages under artifacts/ are versioned explicitly.
+experiments/tfg/outputs/
+experiments/tfg/external_validation_2/
+artifacts/aer_batch_rng_investigation/
+artifacts/after_model_improvements_v2/
+artifacts/baseline_before_model_improvements_v2/
+artifacts/external_validation/
+artifacts/internal_verification/
