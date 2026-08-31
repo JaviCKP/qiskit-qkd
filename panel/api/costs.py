@@ -19,6 +19,8 @@ AxisValue = float | int | bool | None
 COMPACT_SWEEP_ROW_BYTES = 4_096
 COMPACT_SWEEP_FIXED_BYTES = 64 * 1_024
 SWEEP_ARTIFACT_OVERHEAD_BYTES = 4 * 1_024
+ADAPTIVE_EVE_STUDY_ROW_BYTES = 4_096
+ADAPTIVE_EVE_STUDY_FIXED_BYTES = 64 * 1_024
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,6 +52,32 @@ class CostEstimate:
         ):
             if payload[key] is None:
                 payload.pop(key)
+        return payload
+
+
+@dataclass(frozen=True, slots=True)
+class AdaptiveEveStudyCostEstimate:
+    """Conservative study cost plus the phase/policy decomposition."""
+
+    base: CostEstimate
+    training_evaluations: int
+    evaluation_evaluations: int
+    policy_ids: tuple[str, ...]
+    estimated_result_rows: int
+    estimated_artifact_bytes: int
+
+    def to_dict(self) -> dict[str, Any]:
+        payload = self.base.to_dict()
+        payload.update(
+            {
+                "training_evaluations": self.training_evaluations,
+                "evaluation_evaluations": self.evaluation_evaluations,
+                "policy_count": len(self.policy_ids),
+                "policy_ids": list(self.policy_ids),
+                "estimated_result_rows": self.estimated_result_rows,
+                "estimated_artifact_bytes": self.estimated_artifact_bytes,
+            },
+        )
         return payload
 
 
@@ -124,6 +152,175 @@ def estimate_run_cost(
     )
 
 
+def estimate_adaptive_run_cost(
+    scenario: Scenario,
+    blocks: int,
+    *,
+    limits: OperationalLimits = DEFAULT_OPERATIONAL_LIMITS,
+) -> CostEstimate:
+    """Validate and estimate all BB84 blocks in one adaptive-EVE job."""
+
+    require_operational_scenario(scenario, limits=limits)
+    if not isinstance(blocks, int) or isinstance(blocks, bool) or blocks < 1:
+        raise ValueError(f"blocks must be a positive integer, got {blocks!r}")
+    if blocks > limits.max_adaptive_eve_blocks:
+        _raise_limit(
+            code="ADAPTIVE_EVE_BLOCK_LIMIT_EXCEEDED",
+            loc="adaptive_eve.blocks",
+            value=blocks,
+            maximum=limits.max_adaptive_eve_blocks,
+            context_key="max_adaptive_eve_blocks",
+            noun="Adaptive EVE block count",
+        )
+    backend = "aer" if scenario_requires_aer_noise(scenario) else "statevector"
+    return _build_estimate(
+        scenario,
+        pulse_counts=(scenario.pulses,) * blocks,
+        backend=backend,
+        limits=limits,
+        warnings=(
+            f"Adaptive EVE executes {blocks} complete, independent BB84 blocks.",
+        ),
+        request_loc="adaptive_eve",
+    )
+
+
+def estimate_adaptive_eve_study_cost(
+    scenario: Scenario,
+    *,
+    training_episodes: int,
+    training_blocks_per_episode: int,
+    evaluation_episodes: int,
+    evaluation_blocks_per_episode: int,
+    policy_ids: Sequence[str],
+    policy_payload_bytes: int = 0,
+    limits: OperationalLimits = DEFAULT_OPERATIONAL_LIMITS,
+) -> AdaptiveEveStudyCostEstimate:
+    """Validate and estimate a complete train/freeze/evaluate study."""
+
+    require_operational_scenario(scenario, limits=limits)
+    for name, value in (
+        ("training.episodes", training_episodes),
+        ("training.blocks_per_episode", training_blocks_per_episode),
+        ("evaluation.episodes", evaluation_episodes),
+        ("evaluation.blocks_per_episode", evaluation_blocks_per_episode),
+    ):
+        if not isinstance(value, int) or isinstance(value, bool) or value < 1:
+            raise ValueError(f"{name} must be a positive integer, got {value!r}")
+    for loc, episodes in (
+        ("training.episodes", training_episodes),
+        ("evaluation.episodes", evaluation_episodes),
+    ):
+        if episodes > limits.max_adaptive_eve_study_episodes:
+            _raise_limit(
+                code="ADAPTIVE_EVE_STUDY_EPISODE_LIMIT_EXCEEDED",
+                loc=loc,
+                value=episodes,
+                maximum=limits.max_adaptive_eve_study_episodes,
+                context_key="max_adaptive_eve_study_episodes",
+                noun="Adaptive EVE study episode count",
+            )
+    for loc, blocks in (
+        ("training.blocks_per_episode", training_blocks_per_episode),
+        ("evaluation.blocks_per_episode", evaluation_blocks_per_episode),
+    ):
+        if blocks > limits.max_adaptive_eve_blocks:
+            _raise_limit(
+                code="ADAPTIVE_EVE_BLOCK_LIMIT_EXCEEDED",
+                loc=loc,
+                value=blocks,
+                maximum=limits.max_adaptive_eve_blocks,
+                context_key="max_adaptive_eve_blocks",
+                noun="Adaptive EVE blocks per episode",
+            )
+    normalized_policy_ids = tuple(policy_ids)
+    if not normalized_policy_ids:
+        raise ValueError("policy_ids must contain adaptive_frozen")
+    if len(normalized_policy_ids) != len(set(normalized_policy_ids)):
+        raise ValueError("policy_ids must be unique")
+    if len(normalized_policy_ids) > limits.max_adaptive_eve_study_policies:
+        _raise_limit(
+            code="ADAPTIVE_EVE_STUDY_POLICY_LIMIT_EXCEEDED",
+            loc="evaluation.baselines",
+            value=len(normalized_policy_ids),
+            maximum=limits.max_adaptive_eve_study_policies,
+            context_key="max_adaptive_eve_study_policies",
+            noun="Adaptive EVE evaluated policy count",
+        )
+    if (
+        not isinstance(policy_payload_bytes, int)
+        or isinstance(policy_payload_bytes, bool)
+        or policy_payload_bytes < 0
+    ):
+        raise ValueError(
+            "policy_payload_bytes must be a non-negative integer, "
+            f"got {policy_payload_bytes!r}",
+        )
+    if policy_payload_bytes > limits.max_adaptive_eve_policy_bytes:
+        _raise_limit(
+            code="ADAPTIVE_EVE_POLICY_PAYLOAD_LIMIT_EXCEEDED",
+            loc="warm_start_policy",
+            value=policy_payload_bytes,
+            maximum=limits.max_adaptive_eve_policy_bytes,
+            context_key="max_adaptive_eve_policy_bytes",
+            noun="Adaptive EVE policy payload size",
+        )
+
+    training_evaluations = training_episodes * training_blocks_per_episode
+    evaluation_evaluations = (
+        evaluation_episodes
+        * evaluation_blocks_per_episode
+        * len(normalized_policy_ids)
+    )
+    evaluations = training_evaluations + evaluation_evaluations
+    if evaluations > limits.max_adaptive_eve_study_evaluations:
+        _raise_limit(
+            code="ADAPTIVE_EVE_STUDY_EVALUATION_LIMIT_EXCEEDED",
+            loc="adaptive_eve_study",
+            value=evaluations,
+            maximum=limits.max_adaptive_eve_study_evaluations,
+            context_key="max_adaptive_eve_study_evaluations",
+            noun="Adaptive EVE study block execution count",
+        )
+    estimated_result_rows = (
+        training_episodes + evaluation_episodes * len(normalized_policy_ids)
+    )
+    estimated_artifact_bytes = (
+        ADAPTIVE_EVE_STUDY_FIXED_BYTES
+        + estimated_result_rows * ADAPTIVE_EVE_STUDY_ROW_BYTES
+        + policy_payload_bytes
+    )
+    if estimated_artifact_bytes > limits.max_adaptive_eve_study_artifact_bytes:
+        _raise_limit(
+            code="ADAPTIVE_EVE_STUDY_ARTIFACT_LIMIT_EXCEEDED",
+            loc="adaptive_eve_study",
+            value=estimated_artifact_bytes,
+            maximum=limits.max_adaptive_eve_study_artifact_bytes,
+            context_key="max_adaptive_eve_study_artifact_bytes",
+            noun="Estimated adaptive EVE study artifact size",
+        )
+    backend = "aer" if scenario_requires_aer_noise(scenario) else "statevector"
+    base = _build_estimate(
+        scenario,
+        pulse_counts=(scenario.pulses,) * evaluations,
+        backend=backend,
+        limits=limits,
+        warnings=(
+            "El estudio entrena una política y evalúa todas las alternativas "
+            "con las mismas semillas de entorno.",
+        ),
+        request_loc="adaptive_eve_study",
+    )
+    return AdaptiveEveStudyCostEstimate(
+        base=base,
+        training_evaluations=training_evaluations,
+        evaluation_evaluations=evaluation_evaluations,
+        policy_ids=normalized_policy_ids,
+        estimated_result_rows=estimated_result_rows,
+        estimated_artifact_bytes=estimated_artifact_bytes,
+    )
+
+
 def estimate_sweep_cost(
     scenario: Scenario,
     axis: Mapping[str, Any],
@@ -174,7 +371,10 @@ def require_operational_scenario(
 ) -> None:
     """Apply non-scientific API resource limits to a valid scenario."""
 
-    if scenario.pulses > limits.max_run_pulses:
+    if (
+        limits.max_run_pulses is not None
+        and scenario.pulses > limits.max_run_pulses
+    ):
         _raise_limit(
             code="RUN_PULSE_LIMIT_EXCEEDED",
             loc="scenario.pulses",
@@ -267,25 +467,29 @@ def _build_estimate(
     limits: OperationalLimits,
     warnings: tuple[str, ...] = (),
     include_sweep_payload: bool = False,
+    request_loc: str = "sweep",
 ) -> CostEstimate:
     evaluations = len(pulse_counts)
     total_pulse_events = sum(pulse_counts)
     max_pulses = max(pulse_counts)
-    if max_pulses > limits.max_run_pulses:
+    if limits.max_run_pulses is not None and max_pulses > limits.max_run_pulses:
         _raise_limit(
             code="RUN_PULSE_LIMIT_EXCEEDED",
-            loc="sweep.pulses",
+            loc=f"{request_loc}.pulses",
             value=max_pulses,
             maximum=limits.max_run_pulses,
             context_key="max_run_pulses",
             noun="Maximum sweep pulse count",
         )
-    if total_pulse_events > limits.max_total_pulse_events:
+    if (
+        limits.max_total_pulse_events is not None
+        and total_pulse_events > limits.max_total_pulse_events
+    ):
         raise CapabilityError(
             [
                 CapabilityIssue(
                     code="TOTAL_PULSE_EVENT_LIMIT_EXCEEDED",
-                    loc="sweep",
+                    loc=request_loc,
                     msg=(
                         f"Request expands to {total_pulse_events} pulse events; "
                         f"the limit is {limits.max_total_pulse_events}."
@@ -297,8 +501,12 @@ def _build_estimate(
                         "max_total_pulse_events": limits.max_total_pulse_events,
                     },
                     suggestion=(
-                        "Reduce pulses, axis/series points, or repeats so the "
-                        f"total is at most {limits.max_total_pulse_events}."
+                        (
+                            "Reduce pulses or adaptive blocks so the "
+                            if request_loc.startswith("adaptive_eve")
+                            else "Reduce pulses, axis/series points, or repeats so the "
+                        )
+                        + f"total is at most {limits.max_total_pulse_events}."
                     ),
                 ),
             ],
@@ -309,10 +517,13 @@ def _build_estimate(
         else 1
     )
     estimated_max_shots = total_pulse_events * shots_per_circuit
-    if estimated_max_shots > limits.max_estimated_quantum_shots:
+    if (
+        limits.max_estimated_quantum_shots is not None
+        and estimated_max_shots > limits.max_estimated_quantum_shots
+    ):
         _raise_limit(
             code="QUANTUM_SHOT_LIMIT_EXCEEDED",
-            loc="sweep" if evaluations > 1 else "scenario",
+            loc=request_loc if evaluations > 1 else "scenario",
             value=estimated_max_shots,
             maximum=limits.max_estimated_quantum_shots,
             context_key="max_estimated_quantum_shots",
@@ -325,7 +536,8 @@ def _build_estimate(
             min(pulses, scenario.event_sample_size) for pulses in pulse_counts
         )
     if (
-        scenario.store_full_event_log
+        limits.max_full_event_log_events is not None
+        and scenario.store_full_event_log
         and estimated_stored_events > limits.max_full_event_log_events
     ):
         _raise_limit(

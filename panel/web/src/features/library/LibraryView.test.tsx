@@ -75,6 +75,29 @@ test('summary payload is bounded and does not carry scenario or result blobs', (
   expect(encoded).not.toContain('result')
 })
 
+test('confirms a successful experiment import to the user', async () => {
+  fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
+    const url = String(input)
+    if (url === '/api/experiments?limit=50&offset=0') return jsonResponse({ experiments: [summary], pagination: { offset: 0, limit: 50, total: 1, has_more: false } })
+    if (url === '/api/presets') return jsonResponse({ presets: [] })
+    if (url === '/api/experiments/import') return jsonResponse({ experiment: { ...detail, name: 'Importado desde JSON' } })
+    throw new Error(`Unexpected URL ${url}`)
+  })
+
+  render(<QueryClientProvider client={queryClient}><LibraryView onOpenExperiment={vi.fn()} /></QueryClientProvider>)
+  await screen.findByRole('heading', { name: 'Resumen ligero' })
+  const file = new File(
+    [JSON.stringify({ ...detail, name: 'Importado desde JSON' })],
+    'experimento.qkd.json',
+    { type: 'application/json' },
+  )
+
+  fireEvent.change(screen.getByLabelText('Importar experimento'), { target: { files: [file] } })
+
+  expect((await screen.findByRole('status')).textContent).toContain('Importado desde JSON')
+  expect(screen.getByRole('status').textContent).toContain('importado correctamente')
+})
+
 function jsonResponse(body: unknown): Response {
   return { ok: true, status: 200, json: async () => body } as Response
 }

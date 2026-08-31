@@ -203,6 +203,8 @@ function capabilityApplies(field: CatalogField, scenario: JsonObject): boolean {
 
 function isShadowed(field: CatalogField, scenario: JsonObject): boolean {
   if (field.key !== 'source.mean_photon_number') return false
+  const sourceKind = readTarget(scenario, 'source.kind')
+  if (sourceKind === 'weak_coherent') return false
   const intensities = readTarget(scenario, 'source.decoy_intensities')
   return Array.isArray(intensities) && intensities.length > 0
 }

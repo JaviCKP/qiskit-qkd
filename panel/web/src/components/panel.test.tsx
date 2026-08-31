@@ -2,9 +2,17 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { useState } from 'react'
 import { afterEach, expect, test } from 'vitest'
 
-import { Dialog, StatusBadge, ValidationSummary } from './ui'
+import { Dialog, StatusBadge, ValidationSummary } from './panel'
 
 afterEach(cleanup)
+
+/**
+ * The dialog is portalled to `document.body`, so the background is hidden as a
+ * whole subtree rather than element by element. `aria-hidden` cascades, so an
+ * ancestor carrying it is what takes this node out of the accessibility tree.
+ */
+const hiddenFromAssistiveTech = (node: HTMLElement) =>
+  node.closest('[aria-hidden="true"]') !== null
 
 test('traps dialog focus, closes with Escape, and restores the trigger', async () => {
   function Harness() {
@@ -26,18 +34,20 @@ test('traps dialog focus, closes with Escape, and restores the trigger', async (
   const close = screen.getByRole('button', { name: 'Cerrar Ajustes' })
   const first = screen.getByRole('button', { name: 'Primer control' })
   expect(document.activeElement).toBe(close)
-  expect(trigger.getAttribute('inert')).toBe('')
-  expect(trigger.getAttribute('aria-hidden')).toBe('true')
+  expect(hiddenFromAssistiveTech(trigger)).toBe(true)
+  expect(document.body.style.pointerEvents).toBe('none')
 
-  fireEvent.keyDown(document, { key: 'Tab' })
+  // Tabbing inside the scope is left to the browser, so what the trap owns —
+  // and what we assert — is the wrap-around at either edge of the dialog.
+  fireEvent.keyDown(document.activeElement as HTMLElement, { key: 'Tab', shiftKey: true })
   expect(document.activeElement).toBe(first)
-  fireEvent.keyDown(document, { key: 'Tab' })
+  fireEvent.keyDown(document.activeElement as HTMLElement, { key: 'Tab' })
   expect(document.activeElement).toBe(close)
   fireEvent.keyDown(document, { key: 'Escape' })
   expect(screen.queryByRole('dialog', { name: 'Ajustes' })).toBeNull()
   await waitFor(() => expect(document.activeElement).toBe(trigger))
-  expect(trigger.hasAttribute('inert')).toBe(false)
-  expect(trigger.hasAttribute('aria-hidden')).toBe(false)
+  expect(hiddenFromAssistiveTech(trigger)).toBe(false)
+  expect(document.body.style.pointerEvents).not.toBe('none')
 })
 
 const availableAssessment = {

@@ -18,6 +18,11 @@ This directory contains small executable examples.
   conditions over selected times and prints plot-ready BB84 comparison rows.
 - `bb84_eve_intercept_resend.py`: compares BB84 without Eve against partial
   and full intercept-resend attacks, reporting QBER and Eve trace metrics.
+- `bb84_adaptive_eve.py`: trains an explainable tabular Q-learning policy that
+  changes EVE's bounded strategy between completed BB84 blocks.
+- `bb84_adaptive_eve_study.py`: trains across independent episodes, persists
+  and reloads the learned policy, then evaluates it frozen against fixed,
+  random, and public-feedback baselines on paired seeds.
 - `bb84_decoy.py`: runs BB84 with weak-coherent `signal`, `decoy`, and
   `vacuum` intensities, prints per-intensity statistics, and reports the
   asymptotic vacuum+weak decoy estimate plus the available plot-ready rows.

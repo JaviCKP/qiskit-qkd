@@ -43,8 +43,16 @@ JobStatus = Literal[
 
 ACTIVE_STATUSES = {"queued", "running", "cancellation_requested"}
 TERMINAL_STATUSES = {"cancelled", "timed_out", "done", "error", "interrupted"}
+HEAVY_JOB_KINDS = frozenset({"sweep", "adaptive_eve_study"})
+_WORKER_STARTED_MESSAGE = "__qkd_worker_started__"
 _TRANSITIONS: dict[str, set[str]] = {
-    "queued": {"running", "cancelled", "error", "interrupted"},
+    "queued": {
+        "running",
+        "cancellation_requested",
+        "cancelled",
+        "error",
+        "interrupted",
+    },
     "running": {
         "cancellation_requested",
         "cancelled",
@@ -94,6 +102,11 @@ class JobControl:
     progress_queue: Any
     total: int
     completed: int = 0
+
+    def mark_started(self) -> None:
+        """Signal entry into worker code after process-spawn imports finish."""
+
+        self.progress_queue.put(_WORKER_STARTED_MESSAGE)
 
     def checkpoint(self) -> None:
         if self.cancellation_event.is_set():
@@ -153,6 +166,8 @@ class JobRecord:
     cost: float = 1.0
     estimated_bytes: int = 0
     queue_depth: int = 0
+    worker_start_tracked: bool = False
+    worker_started: bool = False
     persist_callback: Callable[[JobRecord], None] | None = field(
         default=None, repr=False
     )
@@ -233,8 +248,18 @@ class JobRecord:
         current = time.monotonic() if now is None else now
         with self._lock:
             previous_done = self.progress["done"]
+            previously_started = self.worker_started
             self._drain_progress()
             if self.progress["done"] != previous_done:
+                self._persist()
+            if (
+                self.worker_started
+                and not previously_started
+                and self.status == "cancellation_requested"
+            ):
+                self.started_at = current
+                self.started_at_utc = _utc_now().isoformat()
+                self.cancellation_requested_at = current
                 self._persist()
             if self.status not in ACTIVE_STATUSES:
                 return
@@ -243,11 +268,14 @@ class JobRecord:
             if self.future.cancelled():
                 self._transition("cancelled", now=current, error_code="CANCELLED")
                 return
+            if self.status == "queued" and (
+                self.worker_started
+                or (not self.worker_start_tracked and self.future.running())
+            ):
+                self._transition("running", now=current)
             if self.future.done():
                 self._consume_future(now=current)
                 return
-            if self.future.running() and self.status == "queued":
-                self._transition("running", now=current)
             if (
                 self.timeout_s is not None
                 and self.started_at is not None
@@ -321,6 +349,10 @@ class JobRecord:
             self.result = outcome.result
         else:
             self.result = outcome
+        if self.status == "queued":
+            # A very fast worker can publish its Future result before the
+            # separate start marker becomes visible to the parent process.
+            self._transition("running", now=now)
         self.progress["done"] = self.progress["total"]
         # Once the timeout deadline was observed, timeout is the terminal
         # contract even if the worker returned while cancellation was being
@@ -337,9 +369,13 @@ class JobRecord:
         latest = self.progress["done"]
         while True:
             try:
-                candidate = int(self.progress_queue.get_nowait())
+                message = self.progress_queue.get_nowait()
             except Empty:
                 break
+            if message == _WORKER_STARTED_MESSAGE:
+                self.worker_started = True
+                continue
+            candidate = int(message)
             latest = max(latest, min(candidate, self.progress["total"]))
         self.progress["done"] = latest
 
@@ -448,7 +484,7 @@ class JobManager:
         self._mp_context = multiprocessing.get_context("spawn")
         self._shared_manager: Any = None
         self._executor: Any = None
-        self._sweep_executor: Any = None
+        self._heavy_executor: Any = None
         self._executor_owned = True
         self._use_processes = bool(use_processes)
         self._workers = workers
@@ -491,18 +527,19 @@ class JobManager:
             # submit executes inline (see ``submit``).  This avoids pretending
             # that a Python thread can be terminated safely after a timeout.
             self._executor = None
-            self._sweep_executor = None
+            self._heavy_executor = None
             return
-        # Keep one worker partition for sweeps and one for short runs.  A
-        # maximal sweep therefore cannot occupy the only worker ahead of a
-        # cheap run.  Each pool is process-isolated and can be recreated after
-        # a non-cooperating worker exceeds its grace period.
+        # Keep one worker partition for heavy experiments and one for short
+        # runs.  A maximal sweep or adaptive-EVE study therefore cannot occupy
+        # the only worker ahead of a cheap run.  Each pool is process-isolated
+        # and can be recreated after a non-cooperating worker exceeds its grace
+        # period.
         main_workers = max(1, self._workers - 1) if self._workers > 1 else 1
         self._executor = ProcessPoolExecutor(
             max_workers=main_workers,
             mp_context=self._mp_context,
         )
-        self._sweep_executor = ProcessPoolExecutor(
+        self._heavy_executor = ProcessPoolExecutor(
             max_workers=1,
             mp_context=self._mp_context,
         )
@@ -654,14 +691,15 @@ class JobManager:
                 cost=float(cost),
                 estimated_bytes=estimated_bytes,
                 queue_depth=len(active_records),
+                worker_start_tracked=self._use_processes,
                 persist_callback=self._persist_record,
                 artifact_loader=self._load_artifact,
             )
             self._records[job_id] = record
             self._persist_record(record)
             executor = (
-                self._sweep_executor
-                if kind == "sweep" and self._sweep_executor is not None
+                self._heavy_executor
+                if kind in HEAVY_JOB_KINDS and self._heavy_executor is not None
                 else self._executor
             )
             if executor is not None:
@@ -745,7 +783,10 @@ class JobManager:
                     )
                     return True
                 record.refresh()
-                if record.status == "running" and record.cancellation_event is not None:
+                if (
+                    record.status in {"queued", "running"}
+                    and record.cancellation_event is not None
+                ):
                     record.cancellation_event.set()
                     record.cancellation_requested_at = time.monotonic()
                     record._transition(
@@ -774,9 +815,18 @@ class JobManager:
             reasons.extend(
                 reason for reason in (store_reason, artifact_reason) if reason
             )
-            worker_ok = self._executor is not None or not self._use_processes
+            main_worker_ok = not self._use_processes or _executor_is_healthy(
+                self._executor,
+            )
+            heavy_worker_ok = not self._use_processes or _executor_is_healthy(
+                self._heavy_executor,
+            )
+            worker_ok = main_worker_ok and heavy_worker_ok
             if not worker_ok:
-                reasons.append("worker executor unavailable")
+                if not main_worker_ok:
+                    reasons.append("main worker executor unavailable or broken")
+                if not heavy_worker_ok:
+                    reasons.append("heavy worker executor unavailable or broken")
             if active >= self.max_active_jobs:
                 reasons.append("active-job capacity exhausted")
             return {
@@ -810,7 +860,7 @@ class JobManager:
             records = list(self._records.values())
             executors = [
                 executor
-                for executor in (self._executor, self._sweep_executor)
+                for executor in (self._executor, self._heavy_executor)
                 if executor is not None
             ]
             shared_manager = self._shared_manager
@@ -895,9 +945,16 @@ class JobManager:
         expired = 0
         removed_ids: list[str] = []
         aborted_kinds: set[str] = set()
+        crashed_kinds: set[str] = set()
         for job_id, record in list(self._records.items()):
             previous = record.status
             record.refresh(now=now)
+            if (
+                previous in ACTIVE_STATUSES
+                and record.status == "error"
+                and record.error_code == "WORKER_CRASHED"
+            ):
+                crashed_kinds.add(record.kind)
             if (
                 record.status == "cancellation_requested"
                 and record.cancellation_requested_at is not None
@@ -907,7 +964,15 @@ class JobManager:
                     if record.timed_out
                     else self.cancellation_grace_s
                 )
-                if now - record.cancellation_requested_at >= grace:
+                waiting_for_worker_entry = (
+                    record.worker_start_tracked
+                    and not record.worker_started
+                    and not record.timed_out
+                )
+                if (
+                    not waiting_for_worker_entry
+                    and now - record.cancellation_requested_at >= grace
+                ):
                     record.force_terminal(
                         "timed_out" if record.timed_out else "cancelled", now=now
                     )
@@ -930,8 +995,9 @@ class JobManager:
                 removed_ids.append(job_id)
             if previous != record.status:
                 record._persist()
-        if aborted_kinds:
-            self._abort_and_recreate_executor_locked(aborted_kinds)
+        affected_kinds = aborted_kinds | crashed_kinds
+        if affected_kinds:
+            self._abort_and_recreate_executor_locked(affected_kinds)
         for job_id in removed_ids:
             record = self._records.pop(job_id, None)
             if record is not None and self._store is not None:
@@ -949,18 +1015,26 @@ class JobManager:
         if not self._use_processes or not self._executor_owned:
             return
         pool_specs: list[tuple[str, Any]] = []
-        if any(kind != "sweep" for kind in kinds) and self._executor is not None:
+        if (
+            any(kind not in HEAVY_JOB_KINDS for kind in kinds)
+            and self._executor is not None
+        ):
             pool_specs.append(("main", self._executor))
-        if "sweep" in kinds and self._sweep_executor is not None:
-            pool_specs.append(("sweep", self._sweep_executor))
+        if (
+            any(kind in HEAVY_JOB_KINDS for kind in kinds)
+            and self._heavy_executor is not None
+        ):
+            pool_specs.append(("heavy", self._heavy_executor))
         # Resolve active records before killing a pool.  Healthy work in the
         # other partition is intentionally left untouched.
-        main_needed = any(kind != "sweep" for kind in kinds)
-        sweep_needed = "sweep" in kinds
+        main_needed = any(kind not in HEAVY_JOB_KINDS for kind in kinds)
+        heavy_needed = any(kind in HEAVY_JOB_KINDS for kind in kinds)
         for record in self._records.values():
             if record.status not in ACTIVE_STATUSES:
                 continue
-            in_target_pool = sweep_needed if record.kind == "sweep" else main_needed
+            in_target_pool = (
+                heavy_needed if record.kind in HEAVY_JOB_KINDS else main_needed
+            )
             if not in_target_pool:
                 continue
             if record.status not in {"timed_out", "cancelled"}:
@@ -988,15 +1062,15 @@ class JobManager:
                 logger.exception(
                     "worker executor abort failed", extra={"pool": pool_name}
                 )
-            if pool_name == "sweep":
-                self._sweep_executor = None
+            if pool_name == "heavy":
+                self._heavy_executor = None
             else:
                 self._executor = None
         if not self._shutdown:
             for pool_name, _executor in pool_specs:
                 try:
-                    if pool_name == "sweep":
-                        self._sweep_executor = ProcessPoolExecutor(
+                    if pool_name == "heavy":
+                        self._heavy_executor = ProcessPoolExecutor(
                             max_workers=1,
                             mp_context=self._mp_context,
                         )
@@ -1150,6 +1224,7 @@ def _execute_controlled_job(
     fn: Callable[..., Any], args: tuple[Any, ...], control: JobControl
 ) -> _WorkerOutcome:
     try:
+        control.mark_started()
         control.checkpoint()
         signature = inspect.signature(fn)
         accepts_control = "job_control" in signature.parameters or any(
@@ -1203,6 +1278,10 @@ def _looks_like_worker_crash(exc: Exception) -> bool:
         type(exc).__name__ in {"BrokenProcessPool", "BrokenExecutor"}
         or "process pool" in str(exc).lower()
     )
+
+
+def _executor_is_healthy(executor: Any) -> bool:
+    return executor is not None and not bool(getattr(executor, "_broken", False))
 
 
 def _log_fields(record: JobRecord, status: str) -> dict[str, Any]:

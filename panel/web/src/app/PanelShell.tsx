@@ -4,8 +4,8 @@ import { FlaskConical, Library, LineChart, RadioTower } from 'lucide-react'
 
 import { ApiError, fetchCatalog, inspectScenario } from '@/api/client'
 import { fetchHealthStatus } from '@/api/health'
-import { LoadingBlock } from '@/components/ui'
-import type { CurveRecipeId } from '@/features/curves/recipes'
+import { LoadingBlock } from '@/components/panel'
+import type { AnalysisMode } from '@/features/curves/CurvesView'
 import { useDesignerStore } from '@/features/designer/scenarioStore'
 import { ExperimentWorkspace } from '@/features/experiment/ExperimentWorkspace'
 import { useDebouncedValue } from '@/lib/async'
@@ -20,7 +20,7 @@ export function PanelShell() {
   const runs = useDesignerStore((state) => state.runs)
   const curves = useDesignerStore((state) => state.curves)
   const [activeView, setActiveView] = useState<ActiveView>('experiment')
-  const [requestedRecipeId, setRequestedRecipeId] = useState<CurveRecipeId | undefined>()
+  const [requestedAnalysisMode, setRequestedAnalysisMode] = useState<AnalysisMode | undefined>()
   const [requestedBaseRunId, setRequestedBaseRunId] = useState<string | undefined>()
   const debouncedScenario = useDebouncedValue(scenario, 350)
   const health = useQuery({
@@ -60,8 +60,8 @@ export function PanelShell() {
   const sweepableFields = catalogSections.flatMap((section) => section.fields).filter(
     (field) => field.sweepable && field.effect_status !== 'ignored' && field.effect_status !== 'unsupported',
   )
-  const openAnalysis = useCallback((recipeId?: CurveRecipeId, baseRunId?: string) => {
-    setRequestedRecipeId(recipeId)
+  const openAnalysis = useCallback((mode?: AnalysisMode, baseRunId?: string) => {
+    setRequestedAnalysisMode(mode)
     setRequestedBaseRunId(baseRunId)
     setActiveView('analysis')
   }, [])
@@ -147,7 +147,7 @@ export function PanelShell() {
           <Suspense fallback={<div className="p-4 sm:p-6"><LoadingBlock label={`Cargando ${activeView}`} /></div>}>
             {activeView === 'analysis' ? (
               <CurvesView
-                initialRecipeId={requestedRecipeId}
+                initialMode={requestedAnalysisMode}
                 initialBaseRunId={requestedBaseRunId}
                 metrics={catalogMetrics}
                 onBackToExperiment={() => setActiveView('experiment')}

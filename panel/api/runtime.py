@@ -1,11 +1,21 @@
 from __future__ import annotations
 
 import math
+from collections import Counter
 from collections.abc import Mapping
 from dataclasses import replace
 from typing import Any
 
 from qiskit_qkd._json import normalize_json_object
+from qiskit_qkd.adaptive import (
+    AdaptiveEveConfig,
+    AdaptiveEveEvaluationConfig,
+    AdaptiveEvePolicyArtifact,
+    AdaptiveEveRunner,
+    AdaptiveEveStudyConfig,
+    AdaptiveEveStudyRunner,
+    AdaptiveEveTrainingConfig,
+)
 from qiskit_qkd.analysis import (
     compact_sweep_payload,
     summarize_metric_rows,
@@ -175,6 +185,354 @@ def run_scenario_job(
         # observed projection.
         "diagnostics": diagnostics,
         "result_internal": internal_result,
+    }
+
+
+def run_adaptive_eve_job(
+    scenario_data: Mapping[str, Any],
+    adaptive_config_data: Mapping[str, Any],
+    limits: OperationalLimits = DEFAULT_OPERATIONAL_LIMITS,
+    *,
+    job_control: JobControl | None = None,
+) -> dict[str, Any]:
+    """Run a seeded adaptive-EVE policy and preserve the observation boundary."""
+
+    if job_control is not None:
+        job_control.checkpoint()
+    requested_scenario = Scenario.from_dict(scenario_data)
+    require_executable_scenario(requested_scenario)
+    requested_digest = requested_scenario.digest()
+    scenario = _cap_event_sample(
+        ParameterResolver().scenario_at(requested_scenario, time_s=0.0),
+        limits=limits,
+    )
+    config = AdaptiveEveConfig(**dict(adaptive_config_data))
+    runner = AdaptiveEveRunner(config=config)
+    result = runner.run(
+        scenario,
+        cancellation_check=(
+            job_control.checkpoint if job_control is not None else None
+        ),
+        on_block_completed=(
+            (lambda _block: job_control.advance())
+            if job_control is not None
+            else None
+        ),
+    )
+    diagnostics = normalize_json_object(
+        result.to_dict(),
+        path="adaptive_eve_diagnostics",
+    )
+    public_blocks = [
+        {
+            "block_index": block.block_index,
+            "seed": block.seed,
+            "state_before": block.state_before,
+            "state_after": block.state_after,
+            "observation": block.observation.to_dict(),
+        }
+        for block in result.blocks
+    ]
+    observed = normalize_json_object(
+        {
+            "mode": "adaptive_eve",
+            "algorithm": result.algorithm,
+            "requested_scenario_digest": requested_digest,
+            "effective_scenario_digest": scenario.digest(),
+            "public_blocks": public_blocks,
+            "summary": {
+                "block_count": len(result.blocks),
+                "public_abort_count": result.abort_count,
+            },
+        },
+        path="adaptive_eve_observed",
+    )
+    result_summary = {
+        "mode": "adaptive_eve",
+        "algorithm": result.algorithm,
+        "block_count": len(result.blocks),
+        "public_abort_count": result.abort_count,
+    }
+    return {
+        "result_summary": result_summary,
+        "result": observed,
+        "diagnostics": diagnostics,
+        "result_internal": diagnostics,
+    }
+
+
+def run_adaptive_eve_study_job(
+    scenario_data: Mapping[str, Any],
+    learner_config_data: Mapping[str, Any],
+    study_config_data: Mapping[str, Any],
+    warm_start_policy_data: Mapping[str, Any] | None,
+    progress_plan: Mapping[str, Any],
+    limits: OperationalLimits = DEFAULT_OPERATIONAL_LIMITS,
+    *,
+    job_control: JobControl | None = None,
+) -> dict[str, Any]:
+    """Train and evaluate EVE while reporting one unit per completed block."""
+
+    if job_control is not None:
+        job_control.checkpoint()
+    requested_scenario = Scenario.from_dict(scenario_data)
+    require_executable_scenario(requested_scenario)
+    require_operational_scenario(requested_scenario, limits=limits)
+    requested_digest = requested_scenario.digest()
+    scenario = _cap_event_sample(requested_scenario, limits=limits)
+    learner_config = AdaptiveEveConfig(**dict(learner_config_data))
+    training_data = study_config_data.get("training")
+    evaluation_data = study_config_data.get("evaluation")
+    if not isinstance(training_data, Mapping):
+        raise TypeError("study_config.training must be a mapping")
+    if not isinstance(evaluation_data, Mapping):
+        raise TypeError("study_config.evaluation must be a mapping")
+    study_config = AdaptiveEveStudyConfig(
+        training=AdaptiveEveTrainingConfig(**dict(training_data)),
+        evaluation=AdaptiveEveEvaluationConfig(**dict(evaluation_data)),
+    )
+    warm_start_policy = (
+        None
+        if warm_start_policy_data is None
+        else AdaptiveEvePolicyArtifact.from_dict(warm_start_policy_data)
+    )
+    runner = AdaptiveEveStudyRunner(AdaptiveEveRunner(config=learner_config))
+    result = runner.run(
+        scenario,
+        config=study_config,
+        warm_start_policy=warm_start_policy,
+        cancellation_check=(
+            job_control.checkpoint if job_control is not None else None
+        ),
+        on_training_block_completed=(
+            (lambda _block: job_control.advance())
+            if job_control is not None
+            else None
+        ),
+        on_evaluation_block_completed=(
+            (lambda _agent_id, _block: job_control.advance())
+            if job_control is not None
+            else None
+        ),
+    )
+    expected_policy_ids = _policy_ids_from_progress_plan(progress_plan)
+    if tuple(result.evaluation.agent_ids) != expected_policy_ids:
+        raise ValueError(
+            "study evaluation policy IDs changed after preflight: "
+            f"expected {expected_policy_ids!r}, got "
+            f"{result.evaluation.agent_ids!r}",
+        )
+    if result.evaluation.policy_digest != result.policy.policy_digest:
+        raise ValueError(
+            "study evaluation mutated the frozen policy: "
+            f"expected digest {result.policy.policy_digest!r}, got "
+            f"{result.evaluation.policy_digest!r}",
+        )
+    training_rows = [
+        _flatten_training_episode(episode.to_dict())
+        for episode in result.training.episodes
+    ]
+    evaluation_rows = [
+        _flatten_evaluation_episode(episode.to_dict())
+        for episode in result.evaluation.episodes
+    ]
+    study_result = normalize_json_object(
+        {
+            "schema_version": result.schema_version,
+            "kind": "adaptive_eve_study",
+            "analysis_scope": "simulator_diagnostic",
+            "requested_scenario_digest": requested_digest,
+            "effective_scenario_digest": scenario.digest(),
+            "progress_plan": dict(progress_plan),
+            "training": {
+                "phase": "training",
+                "base_scenario_digest": result.training.base_scenario.digest(),
+                "config": result.training.config.to_dict(),
+                "episode_metrics": training_rows,
+                "total_steps": result.training.total_steps,
+                "policy_digest": result.policy.policy_digest,
+            },
+            "evaluation": {
+                "phase": "evaluation",
+                "config": result.evaluation.config.to_dict(),
+                "learning_applied": False,
+                "common_environment_seeds": True,
+                "policy_digest_before": result.policy.policy_digest,
+                "policy_digest_after": result.evaluation.policy_digest,
+                "policy_ids": list(result.evaluation.agent_ids),
+                "episode_metrics": evaluation_rows,
+                "policy_summaries": _study_policy_summaries(
+                    evaluation_rows,
+                    policy_ids=result.evaluation.agent_ids,
+                ),
+            },
+            "policy": result.policy.to_dict(),
+            "provenance": {
+                "seed_derivation": "sha256_labeled_v1",
+                "training_seed": result.training.config.seed,
+                "evaluation_seed": result.evaluation.config.seed,
+                "common_environment_seeds": True,
+                "training_reward_scope": "simulator_diagnostic",
+                "evaluation_learning_applied": False,
+                "warm_start_policy_digest": (
+                    None
+                    if warm_start_policy is None
+                    else warm_start_policy.policy_digest
+                ),
+            },
+        },
+        path="adaptive_eve_study_result",
+    )
+    result_summary = {
+        "mode": "adaptive_eve_study",
+        "schema_version": result.schema_version,
+        "training_episodes": len(result.training.episodes),
+        "evaluation_episodes": result.evaluation.config.episodes,
+        "policy_count": len(result.evaluation.agent_ids),
+        "policy_digest": result.policy.policy_digest,
+        "progress_plan": dict(progress_plan),
+    }
+    return {
+        "result_summary": normalize_json_object(
+            result_summary,
+            path="adaptive_eve_study_summary",
+        ),
+        "result": study_result,
+    }
+
+
+def _policy_ids_from_progress_plan(
+    progress_plan: Mapping[str, Any],
+) -> tuple[str, ...]:
+    phases = progress_plan.get("phases")
+    if not isinstance(phases, list):
+        raise TypeError("progress_plan.phases must be a list")
+    for phase in phases:
+        if isinstance(phase, Mapping) and phase.get("id") == "evaluation":
+            policy_ids = phase.get("policy_ids")
+            if not isinstance(policy_ids, list) or not all(
+                isinstance(item, str) and item for item in policy_ids
+            ):
+                raise TypeError(
+                    "progress_plan evaluation policy_ids must be strings",
+                )
+            return tuple(policy_ids)
+    raise ValueError("progress_plan must contain an evaluation phase")
+
+
+def _flatten_training_episode(value: Mapping[str, Any]) -> dict[str, Any]:
+    metrics = value.get("metrics")
+    if not isinstance(metrics, Mapping):
+        raise TypeError("training episode metrics must be a mapping")
+    return {
+        key: item
+        for key, item in {**dict(value), **dict(metrics)}.items()
+        if key != "metrics"
+    }
+
+
+def _flatten_evaluation_episode(value: Mapping[str, Any]) -> dict[str, Any]:
+    metrics = value.get("metrics")
+    if not isinstance(metrics, Mapping):
+        raise TypeError("evaluation episode metrics must be a mapping")
+    payload = {
+        key: item
+        for key, item in {**dict(value), **dict(metrics)}.items()
+        if key not in {"metrics", "agent_id"}
+    }
+    payload["policy_id"] = value["agent_id"]
+    return payload
+
+
+def _study_policy_summaries(
+    rows: list[dict[str, Any]],
+    *,
+    policy_ids: tuple[str, ...],
+) -> list[dict[str, Any]]:
+    metrics = (
+        "mean_reward_per_block",
+        "eve_information_fraction",
+        "public_abort_fraction",
+    )
+    rows_by_policy_episode = {
+        (str(row["policy_id"]), int(row["episode_index"])): row
+        for row in rows
+    }
+    episode_indices = {
+        int(row["episode_index"])
+        for row in rows
+    }
+    common_support = {
+        metric: {
+            episode_index
+            for episode_index in episode_indices
+            if all(
+                rows_by_policy_episode.get((policy_id, episode_index), {}).get(
+                    metric,
+                )
+                is not None
+                for policy_id in policy_ids
+            )
+        }
+        for metric in metrics
+    }
+    summaries: list[dict[str, Any]] = []
+    for policy_id in policy_ids:
+        policy_rows = [row for row in rows if row["policy_id"] == policy_id]
+        action_counts: Counter[str] = Counter()
+        for row in policy_rows:
+            raw_counts = row.get("action_counts")
+            if isinstance(raw_counts, Mapping):
+                action_counts.update(
+                    {
+                        str(action): int(count)
+                        for action, count in raw_counts.items()
+                    },
+                )
+        summaries.append(
+            {
+                "policy_id": policy_id,
+                "episode_count": len(policy_rows),
+                "mean_reward_per_block": _study_metric_aggregate(
+                    policy_rows,
+                    "mean_reward_per_block",
+                    episode_indices=common_support["mean_reward_per_block"],
+                ),
+                "eve_information_fraction": _study_metric_aggregate(
+                    policy_rows,
+                    "eve_information_fraction",
+                    episode_indices=common_support["eve_information_fraction"],
+                ),
+                "public_abort_fraction": _study_metric_aggregate(
+                    policy_rows,
+                    "public_abort_fraction",
+                    episode_indices=common_support["public_abort_fraction"],
+                ),
+                "action_counts": dict(sorted(action_counts.items())),
+            },
+        )
+    return summaries
+
+
+def _study_metric_aggregate(
+    rows: list[dict[str, Any]],
+    metric: str,
+    *,
+    episode_indices: set[int],
+) -> dict[str, Any]:
+    values = [
+        float(row[metric])
+        for row in rows
+        if int(row["episode_index"]) in episode_indices
+        and row.get(metric) is not None
+    ]
+    return {
+        "n_total": len(rows),
+        "n_valid": len(values),
+        "n_missing": len(rows) - len(values),
+        "mean": None if not values else math.fsum(values) / len(values),
+        "minimum": None if not values else min(values),
+        "maximum": None if not values else max(values),
     }
 
 

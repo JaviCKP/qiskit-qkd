@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 
 import type { CatalogField, JsonObject } from '@/api/client'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { isRecord } from '@/features/shared/scenarioPaths'
 import { formatInputValue, parseInputValue } from '@/lib/format'
 
@@ -71,7 +72,9 @@ export function FieldControl({
   )
 }
 
-const controlClass = 'h-9 min-w-0 flex-1 rounded-control border border-border bg-background px-3 text-sm text-white transition-colors hover:border-border-strong focus:border-cyan disabled:cursor-not-allowed disabled:opacity-50'
+const controlClass = 'h-9 min-w-0 flex-1 rounded-control border border-border bg-background px-3 text-sm text-white outline-none transition-[color,border-color,box-shadow] hover:border-border-strong focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25 disabled:cursor-not-allowed disabled:opacity-50'
+
+const decoyCellClass = 'h-8 w-full rounded-control border border-border bg-background px-2 text-white outline-none transition-[color,border-color,box-shadow] hover:border-border-strong focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25 disabled:cursor-not-allowed disabled:opacity-50'
 
 function NumberOrTextInput({
   field,
@@ -104,20 +107,39 @@ function NumberOrTextInput({
         value={formatInputValue(value)}
       />
       {canSlide ? (
-        <input
-          aria-label={`${field.label_es}: ajuste deslizante`}
-          className="w-full accent-cyan"
-          disabled={disabled}
-          max={sliderMax(field)}
-          min={sliderMin(field)}
-          onChange={(event) => onChange(valueFromSlider(Number(event.target.value), field))}
-          step={field.scale === 'log' ? 0.01 : (field.step ?? 0.01)}
-          type="range"
-          value={valueToSlider(numericValue, field)}
-        />
+        <div className="space-y-1">
+          <input
+            aria-label={`${field.label_es}: ajuste deslizante`}
+            className="w-full cursor-pointer accent-cyan disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={disabled}
+            max={sliderMax(field)}
+            min={sliderMin(field)}
+            onChange={(event) => onChange(valueFromSlider(Number(event.target.value), field))}
+            step={field.scale === 'log' ? 0.01 : (field.step ?? 0.01)}
+            type="range"
+            value={valueToSlider(numericValue, field)}
+          />
+          {/* The bounds frame the slider's travel and the middle readout keeps
+              the live value legible while dragging, when the number input above
+              is often covered by the cursor. */}
+          <div aria-hidden="true" className="flex items-baseline justify-between gap-2 font-mono text-2xs text-slate-600">
+            <span>{compactNumber(field.min)}</span>
+            <span className="text-cyan">{compactNumber(numericValue)}</span>
+            <span>{compactNumber(field.max)}</span>
+          </div>
+        </div>
       ) : null}
     </div>
   )
+}
+
+/** Slider bounds and readouts need to fit three to a row inside a card column. */
+function compactNumber(value: number | null | undefined): string {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '—'
+  if (value === 0) return '0'
+  const absolute = Math.abs(value)
+  if (absolute < 1e-3 || absolute >= 1e5) return value.toExponential(1)
+  return String(Number(value.toPrecision(4)))
 }
 
 function ListInput({
@@ -165,7 +187,7 @@ function JsonEditor({
   return (
     <div className="min-w-0 flex-1">
       <textarea
-        className="min-h-28 w-full rounded-control border border-border bg-background px-3 py-2 font-mono text-xs text-white focus:border-cyan disabled:opacity-50"
+        className="min-h-28 w-full rounded-control border border-border bg-background px-3 py-2 font-mono text-xs text-white outline-none transition-[color,border-color,box-shadow] hover:border-border-strong focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25 disabled:opacity-50"
         disabled={disabled}
         id={id}
         onBlur={() => {
@@ -203,24 +225,27 @@ function DecoyTable({
 
   return (
     <div aria-label="Intensidades decoy" className="min-w-0 flex-1 space-y-3" id={id}>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[500px] text-left text-xs">
-          <caption className="sr-only">Intensidades y probabilidades de selección decoy</caption>
-          <thead className="text-slate-500">
-            <tr><th className="pb-2 font-medium">Nombre</th><th className="pb-2 font-medium">μ</th><th className="pb-2 font-medium">p</th><th className="w-10 pb-2"><span className="sr-only">Acciones</span></th></tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {rows.map((row, index) => (
-              <tr key={`${String(row.name)}-${index}`}>
-                <td className="py-2 pr-2"><input aria-label={`Nombre intensidad ${index + 1}`} className="h-8 w-full rounded-control border border-border bg-background px-2 text-white focus:border-cyan" disabled={disabled} onChange={(event) => updateRow(index, 'name', event.target.value)} value={formatInputValue(row.name)} /></td>
-                <td className="py-2 pr-2"><input aria-label={`Fotones medios intensidad ${index + 1}`} className="h-8 w-full rounded-control border border-border bg-background px-2 font-mono text-white focus:border-cyan" disabled={disabled} min={0} onChange={(event) => updateRow(index, 'mean_photon_number', Number(event.target.value))} step="any" type="number" value={formatInputValue(row.mean_photon_number)} /></td>
-                <td className="py-2 pr-2"><input aria-label={`Probabilidad intensidad ${index + 1}`} className="h-8 w-full rounded-control border border-border bg-background px-2 font-mono text-white focus:border-cyan" disabled={disabled} max={1} min={0} onChange={(event) => updateRow(index, 'selection_probability', Number(event.target.value))} step={0.01} type="number" value={formatInputValue(row.selection_probability)} /></td>
-                <td className="py-2"><button aria-label={`Eliminar intensidad ${index + 1}`} className="flex h-8 w-8 items-center justify-center rounded-control border border-border text-slate-400 hover:border-danger hover:text-danger disabled:opacity-40" disabled={disabled} onClick={() => onChange(rows.filter((_, rowIndex) => rowIndex !== index))} type="button"><Trash2 aria-hidden="true" size={15} /></button></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <Table className="min-w-[500px] text-xs">
+        <caption className="sr-only">Intensidades y probabilidades de selección decoy</caption>
+        <TableHeader>
+          <TableRow className="border-border hover:bg-transparent">
+            <TableHead className="h-auto pb-2 text-2xs uppercase tracking-[0.08em] text-slate-500" scope="col">Nombre</TableHead>
+            <TableHead className="h-auto pb-2 text-2xs uppercase tracking-[0.08em] text-slate-500" scope="col">μ</TableHead>
+            <TableHead className="h-auto pb-2 text-2xs uppercase tracking-[0.08em] text-slate-500" scope="col">p</TableHead>
+            <TableHead className="h-auto w-10 pb-2" scope="col"><span className="sr-only">Acciones</span></TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((row, index) => (
+            <TableRow className="border-border hover:bg-transparent" key={`${String(row.name)}-${index}`}>
+              <TableCell className="py-2 pr-2 pl-0"><input aria-label={`Nombre intensidad ${index + 1}`} className={decoyCellClass} disabled={disabled} onChange={(event) => updateRow(index, 'name', event.target.value)} value={formatInputValue(row.name)} /></TableCell>
+              <TableCell className="py-2 pr-2 pl-0"><input aria-label={`Fotones medios intensidad ${index + 1}`} className={`${decoyCellClass} font-mono`} disabled={disabled} min={0} onChange={(event) => updateRow(index, 'mean_photon_number', Number(event.target.value))} step="any" type="number" value={formatInputValue(row.mean_photon_number)} /></TableCell>
+              <TableCell className="py-2 pr-2 pl-0"><input aria-label={`Probabilidad intensidad ${index + 1}`} className={`${decoyCellClass} font-mono`} disabled={disabled} max={1} min={0} onChange={(event) => updateRow(index, 'selection_probability', Number(event.target.value))} step={0.01} type="number" value={formatInputValue(row.selection_probability)} /></TableCell>
+              <TableCell className="py-2 pl-0"><button aria-label={`Eliminar intensidad ${index + 1}`} className="flex h-8 w-8 items-center justify-center rounded-control border border-border text-slate-400 outline-none transition-colors hover:border-danger hover:text-danger focus-visible:ring-3 focus-visible:ring-ring/25 disabled:opacity-40" disabled={disabled} onClick={() => onChange(rows.filter((_, rowIndex) => rowIndex !== index))} type="button"><Trash2 aria-hidden="true" size={15} /></button></TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className={`font-mono text-xs ${Math.abs(probabilitySum - 1) < 1e-9 ? 'text-success' : 'text-warning'}`}>Suma p = {probabilitySum.toFixed(3)}</span>
         <button aria-label="Añadir intensidad decoy" className="flex h-8 items-center gap-2 rounded-control border border-border px-2 text-xs text-cyan hover:bg-cyan/10 disabled:opacity-40" disabled={disabled} onClick={() => onChange([...rows, { name: `decoy_${rows.length + 1}`, mean_photon_number: 0, selection_probability: 0 }])} type="button"><Plus aria-hidden="true" size={14} /> Añadir</button>

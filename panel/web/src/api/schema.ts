@@ -201,6 +201,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/adaptive-eve/studies/estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Estimate Study */
+        post: operations["estimate_study_api_adaptive_eve_studies_estimate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/adaptive-eve/studies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Study */
+        post: operations["create_study_api_adaptive_eve_studies_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/adaptive-eve/studies/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Study */
+        get: operations["get_study_api_adaptive_eve_studies__job_id__get"];
+        put?: never;
+        post?: never;
+        /** Cancel Study */
+        delete: operations["cancel_study_api_adaptive_eve_studies__job_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/adaptive-eve/studies/{job_id}/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Study Result */
+        get: operations["get_study_result_api_adaptive_eve_studies__job_id__result_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sweeps/estimate": {
         parameters: {
             query?: never;
@@ -400,6 +469,605 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AdaptiveEveActionContract */
+        AdaptiveEveActionContract: {
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "none" | "intercept_resend" | "photon_number_splitting";
+            /** Intercept Probability */
+            intercept_probability: number;
+            /** Pns Split Probability */
+            pns_split_probability: number;
+            /** Pns Block Single Photon Probability */
+            pns_block_single_photon_probability: number;
+        };
+        /** AdaptiveEveEnvironmentContract */
+        AdaptiveEveEnvironmentContract: {
+            /**
+             * Schema Version
+             * @constant
+             */
+            schema_version: 1;
+            /** Semantic Scenario Digest */
+            semantic_scenario_digest: string;
+            /**
+             * Protocol Name
+             * @constant
+             */
+            protocol_name: "bb84";
+            /**
+             * Source Mode
+             * @enum {string}
+             */
+            source_mode: "single_photon" | "weak_coherent";
+            /** Attack Position */
+            attack_position: string;
+        };
+        /** AdaptiveEveEvaluationConfigResponse */
+        AdaptiveEveEvaluationConfigResponse: {
+            /** Episodes */
+            episodes: number;
+            /** Blocks Per Episode */
+            blocks_per_episode: number;
+            /** Seed */
+            seed?: number | null;
+            /**
+             * Retain Block Traces
+             * @constant
+             */
+            retain_block_traces: false;
+            /** Fixed Action Names */
+            fixed_action_names: string[] | null;
+            /** Include Random Uniform */
+            include_random_uniform: boolean;
+            /** Include Public Heuristic */
+            include_public_heuristic: boolean;
+        };
+        /** AdaptiveEveEvaluationEpisodeResponse */
+        AdaptiveEveEvaluationEpisodeResponse: {
+            /** Policy Id */
+            policy_id: string;
+            /** Episode Index */
+            episode_index: number;
+            /** Block Seeds */
+            block_seeds: number[];
+            /** Mean Reward Per Block */
+            mean_reward_per_block: number;
+            /** Eve Information Fraction */
+            eve_information_fraction: number | null;
+            /** Public Abort Fraction */
+            public_abort_fraction: number | null;
+            /** Undecidable Block Count */
+            undecidable_block_count: number;
+            /** Block Count */
+            block_count: number;
+            /** Sifted Total */
+            sifted_total: number;
+            /** Action Counts */
+            action_counts: {
+                [key: string]: number;
+            };
+        };
+        /** AdaptiveEveEvaluationResultResponse */
+        AdaptiveEveEvaluationResultResponse: {
+            /**
+             * Phase
+             * @constant
+             */
+            phase: "evaluation";
+            config: components["schemas"]["AdaptiveEveEvaluationConfigResponse"];
+            /**
+             * Learning Applied
+             * @constant
+             */
+            learning_applied: false;
+            /**
+             * Common Environment Seeds
+             * @constant
+             */
+            common_environment_seeds: true;
+            /** Policy Digest Before */
+            policy_digest_before: string;
+            /** Policy Digest After */
+            policy_digest_after: string;
+            /** Policy Ids */
+            policy_ids: string[];
+            /** Episode Metrics */
+            episode_metrics: components["schemas"]["AdaptiveEveEvaluationEpisodeResponse"][];
+            /** Policy Summaries */
+            policy_summaries: components["schemas"]["AdaptiveEvePolicySummaryResponse"][];
+        };
+        /** AdaptiveEveLearnerConfigContract */
+        AdaptiveEveLearnerConfigContract: {
+            /** Blocks */
+            blocks: number;
+            /** Learning Rate */
+            learning_rate: number;
+            /** Discount Factor */
+            discount_factor: number;
+            /** Initial Exploration Rate */
+            initial_exploration_rate: number;
+            /** Minimum Exploration Rate */
+            minimum_exploration_rate: number;
+            /** Exploration Decay */
+            exploration_decay: number;
+            /** Safe Qber Ratio */
+            safe_qber_ratio: number;
+            /** Critical Qber Ratio */
+            critical_qber_ratio: number;
+            /** Gain Drop Tolerance */
+            gain_drop_tolerance: number;
+            /** Information Reward Weight */
+            information_reward_weight: number;
+            /** Qber Risk Penalty Weight */
+            qber_risk_penalty_weight: number;
+            /** Abort Penalty Weight */
+            abort_penalty_weight: number;
+            /** Gain Drop Penalty Weight */
+            gain_drop_penalty_weight: number;
+            /** Policy Seed */
+            policy_seed: number | null;
+        };
+        /** AdaptiveEveMetricAggregateResponse */
+        AdaptiveEveMetricAggregateResponse: {
+            /** N Total */
+            n_total: number;
+            /** N Valid */
+            n_valid: number;
+            /** N Missing */
+            n_missing: number;
+            /** Mean */
+            mean: number | null;
+            /** Minimum */
+            minimum: number | null;
+            /** Maximum */
+            maximum: number | null;
+        };
+        /** AdaptiveEvePolicyArtifactContract */
+        AdaptiveEvePolicyArtifactContract: {
+            /**
+             * Schema Version
+             * @constant
+             */
+            schema_version: 1;
+            /**
+             * Artifact Type
+             * @constant
+             */
+            artifact_type: "adaptive_eve_policy";
+            /**
+             * Algorithm
+             * @constant
+             */
+            algorithm: "tabular_q_learning";
+            state_encoder: components["schemas"]["AdaptiveEveStateEncoderContract"];
+            environment: components["schemas"]["AdaptiveEveEnvironmentContract"];
+            /** Actions */
+            actions: components["schemas"]["AdaptiveEveActionContract"][];
+            /** Action Catalog Digest */
+            action_catalog_digest: string;
+            /** Q Table */
+            q_table: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            /** Fallback Action */
+            fallback_action: string;
+            learner_config: components["schemas"]["AdaptiveEveLearnerConfigContract"];
+            /** Policy Seed */
+            policy_seed: number;
+            /** Completed Steps */
+            completed_steps: number;
+            /** Training Episodes */
+            training_episodes: number;
+            /** Library Version */
+            library_version: string;
+            /** Parent Policy Digest */
+            parent_policy_digest: string | null;
+            /** Policy Digest */
+            policy_digest: string;
+        };
+        /** AdaptiveEvePolicySummaryResponse */
+        AdaptiveEvePolicySummaryResponse: {
+            /** Policy Id */
+            policy_id: string;
+            /** Episode Count */
+            episode_count: number;
+            mean_reward_per_block: components["schemas"]["AdaptiveEveMetricAggregateResponse"];
+            eve_information_fraction: components["schemas"]["AdaptiveEveMetricAggregateResponse"];
+            public_abort_fraction: components["schemas"]["AdaptiveEveMetricAggregateResponse"];
+            /** Action Counts */
+            action_counts: {
+                [key: string]: number;
+            };
+        };
+        /**
+         * AdaptiveEveRunInput
+         * @description Optional seeded tabular-Q-learning controls for repeated BB84 blocks.
+         */
+        AdaptiveEveRunInput: {
+            /**
+             * Blocks
+             * @default 8
+             */
+            blocks: number;
+            /**
+             * Learning Rate
+             * @default 0.35
+             */
+            learning_rate: number;
+            /**
+             * Discount Factor
+             * @default 0.8
+             */
+            discount_factor: number;
+            /**
+             * Initial Exploration Rate
+             * @default 0.65
+             */
+            initial_exploration_rate: number;
+            /**
+             * Minimum Exploration Rate
+             * @default 0.05
+             */
+            minimum_exploration_rate: number;
+            /**
+             * Exploration Decay
+             * @default 0.92
+             */
+            exploration_decay: number;
+            /** Policy Seed */
+            policy_seed?: number | null;
+        };
+        /** AdaptiveEveStateEncoderContract */
+        AdaptiveEveStateEncoderContract: {
+            /**
+             * Schema Version
+             * @constant
+             */
+            schema_version: 1;
+            /**
+             * Name
+             * @constant
+             */
+            name: "public_qber_gain_source_v1";
+            /** Safe Qber Ratio */
+            safe_qber_ratio: number;
+            /** Critical Qber Ratio */
+            critical_qber_ratio: number;
+            /** Gain Drop Tolerance */
+            gain_drop_tolerance: number;
+        };
+        /** AdaptiveEveStudyBaselinesInput */
+        AdaptiveEveStudyBaselinesInput: {
+            /**
+             * Fixed Actions
+             * @default all_compatible
+             */
+            fixed_actions: "all_compatible" | string[];
+            /**
+             * Include Random Uniform
+             * @default true
+             */
+            include_random_uniform: boolean;
+            /**
+             * Include Public Heuristic
+             * @default true
+             */
+            include_public_heuristic: boolean;
+        };
+        /** AdaptiveEveStudyCostEstimateResponse */
+        AdaptiveEveStudyCostEstimateResponse: {
+            /**
+             * Estimate Kind
+             * @constant
+             */
+            estimate_kind: "upper_bound";
+            /** Evaluations */
+            evaluations: number;
+            /** Pulses Per Evaluation */
+            pulses_per_evaluation: number;
+            /** Total Pulse Events */
+            total_pulse_events: number;
+            /** Estimated Max Circuits */
+            estimated_max_circuits: number;
+            /** Shots Per Circuit */
+            shots_per_circuit: number;
+            /** Estimated Max Shots */
+            estimated_max_shots: number;
+            /** Estimated Stored Events */
+            estimated_stored_events: number;
+            /**
+             * Backend
+             * @enum {string}
+             */
+            backend: "statevector" | "aer" | "mixed";
+            /** Full Event Log */
+            full_event_log: boolean;
+            /** Warnings */
+            warnings: string[];
+            /** Training Evaluations */
+            training_evaluations: number;
+            /** Evaluation Evaluations */
+            evaluation_evaluations: number;
+            /** Policy Count */
+            policy_count: number;
+            /** Policy Ids */
+            policy_ids: string[];
+            /** Estimated Result Rows */
+            estimated_result_rows: number;
+            /** Estimated Artifact Bytes */
+            estimated_artifact_bytes: number;
+            progress_plan: components["schemas"]["AdaptiveEveStudyProgressPlanResponse"];
+        };
+        /** AdaptiveEveStudyCreatedResponse */
+        AdaptiveEveStudyCreatedResponse: {
+            /** Job Id */
+            job_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "cancellation_requested" | "cancelled" | "timed_out" | "done" | "error" | "interrupted" | "expired";
+            /** Digest */
+            digest: string;
+            /** Policy Ids */
+            policy_ids: string[];
+            progress_plan: components["schemas"]["AdaptiveEveStudyProgressPlanResponse"];
+            cost_estimate: components["schemas"]["AdaptiveEveStudyCostEstimateResponse"];
+        };
+        /** AdaptiveEveStudyEvaluationInput */
+        AdaptiveEveStudyEvaluationInput: {
+            /**
+             * Episodes
+             * @default 30
+             */
+            episodes: number;
+            /**
+             * Blocks Per Episode
+             * @default 16
+             */
+            blocks_per_episode: number;
+            baselines?: components["schemas"]["AdaptiveEveStudyBaselinesInput"];
+        };
+        /** AdaptiveEveStudyProgressPhaseResponse */
+        AdaptiveEveStudyProgressPhaseResponse: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "training" | "evaluation";
+            /** Start */
+            start: number;
+            /** Total */
+            total: number;
+            /** Policy Ids */
+            policy_ids?: string[] | null;
+        };
+        /** AdaptiveEveStudyProgressPlanResponse */
+        AdaptiveEveStudyProgressPlanResponse: {
+            /**
+             * Unit
+             * @constant
+             */
+            unit: "bb84_block";
+            /** Total */
+            total: number;
+            /** Phases */
+            phases: components["schemas"]["AdaptiveEveStudyProgressPhaseResponse"][];
+        };
+        /** AdaptiveEveStudyProvenanceResponse */
+        AdaptiveEveStudyProvenanceResponse: {
+            /**
+             * Seed Derivation
+             * @constant
+             */
+            seed_derivation: "sha256_labeled_v1";
+            /** Training Seed */
+            training_seed?: number | null;
+            /** Evaluation Seed */
+            evaluation_seed?: number | null;
+            /**
+             * Common Environment Seeds
+             * @constant
+             */
+            common_environment_seeds: true;
+            /**
+             * Training Reward Scope
+             * @constant
+             */
+            training_reward_scope: "simulator_diagnostic";
+            /**
+             * Evaluation Learning Applied
+             * @constant
+             */
+            evaluation_learning_applied: false;
+            /** Warm Start Policy Digest */
+            warm_start_policy_digest: string | null;
+        };
+        /** AdaptiveEveStudyRequest */
+        AdaptiveEveStudyRequest: {
+            scenario: components["schemas"]["ScenarioInput"];
+            /** Label */
+            label?: string | null;
+            /** Experiment Seed */
+            experiment_seed: number;
+            training?: components["schemas"]["AdaptiveEveStudyTrainingInput"];
+            evaluation?: components["schemas"]["AdaptiveEveStudyEvaluationInput"];
+            warm_start_policy?: components["schemas"]["AdaptiveEvePolicyArtifactContract"] | null;
+        };
+        /** AdaptiveEveStudyResultResponse */
+        AdaptiveEveStudyResultResponse: {
+            /**
+             * Schema Version
+             * @constant
+             */
+            schema_version: 1;
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "adaptive_eve_study";
+            /**
+             * Analysis Scope
+             * @constant
+             */
+            analysis_scope: "simulator_diagnostic";
+            /** Requested Scenario Digest */
+            requested_scenario_digest: string;
+            /** Effective Scenario Digest */
+            effective_scenario_digest: string;
+            progress_plan: components["schemas"]["AdaptiveEveStudyProgressPlanResponse"];
+            training: components["schemas"]["AdaptiveEveTrainingResultResponse"];
+            evaluation: components["schemas"]["AdaptiveEveEvaluationResultResponse"];
+            policy: components["schemas"]["AdaptiveEvePolicyArtifactContract"];
+            provenance: components["schemas"]["AdaptiveEveStudyProvenanceResponse"];
+        };
+        /**
+         * AdaptiveEveStudyTrainingInput
+         * @description Multi-episode training plus the existing tabular learner controls.
+         */
+        AdaptiveEveStudyTrainingInput: {
+            /**
+             * Episodes
+             * @default 40
+             */
+            episodes: number;
+            /**
+             * Blocks Per Episode
+             * @default 16
+             */
+            blocks_per_episode: number;
+            /**
+             * Learning Rate
+             * @default 0.35
+             */
+            learning_rate: number;
+            /**
+             * Discount Factor
+             * @default 0.8
+             */
+            discount_factor: number;
+            /**
+             * Initial Exploration Rate
+             * @default 0.65
+             */
+            initial_exploration_rate: number;
+            /**
+             * Minimum Exploration Rate
+             * @default 0.05
+             */
+            minimum_exploration_rate: number;
+            /**
+             * Exploration Decay
+             * @default 0.92
+             */
+            exploration_decay: number;
+            /**
+             * Safe Qber Ratio
+             * @default 0.6
+             */
+            safe_qber_ratio: number;
+            /**
+             * Critical Qber Ratio
+             * @default 0.9
+             */
+            critical_qber_ratio: number;
+            /**
+             * Gain Drop Tolerance
+             * @default 0.1
+             */
+            gain_drop_tolerance: number;
+            /**
+             * Information Reward Weight
+             * @default 1
+             */
+            information_reward_weight: number;
+            /**
+             * Qber Risk Penalty Weight
+             * @default 0.35
+             */
+            qber_risk_penalty_weight: number;
+            /**
+             * Abort Penalty Weight
+             * @default 1
+             */
+            abort_penalty_weight: number;
+            /**
+             * Gain Drop Penalty Weight
+             * @default 0.2
+             */
+            gain_drop_penalty_weight: number;
+            /** Policy Seed */
+            policy_seed?: number | null;
+        };
+        /** AdaptiveEveTrainingConfigResponse */
+        AdaptiveEveTrainingConfigResponse: {
+            /** Episodes */
+            episodes: number;
+            /** Blocks Per Episode */
+            blocks_per_episode: number;
+            /** Seed */
+            seed?: number | null;
+            /**
+             * Retain Block Traces
+             * @constant
+             */
+            retain_block_traces: false;
+        };
+        /** AdaptiveEveTrainingEpisodeResponse */
+        AdaptiveEveTrainingEpisodeResponse: {
+            /** Episode Index */
+            episode_index: number;
+            /** Block Seeds */
+            block_seeds: number[];
+            /** First Global Step */
+            first_global_step: number;
+            /** Last Global Step */
+            last_global_step: number;
+            /** Mean Reward Per Block */
+            mean_reward_per_block: number;
+            /** Eve Information Fraction */
+            eve_information_fraction: number | null;
+            /** Public Abort Fraction */
+            public_abort_fraction: number | null;
+            /** Undecidable Block Count */
+            undecidable_block_count: number;
+            /** Block Count */
+            block_count: number;
+            /** Sifted Total */
+            sifted_total: number;
+            /** Exploration Count */
+            exploration_count: number;
+            /** Exploitation Count */
+            exploitation_count: number;
+            /** Action Counts */
+            action_counts: {
+                [key: string]: number;
+            };
+        };
+        /** AdaptiveEveTrainingResultResponse */
+        AdaptiveEveTrainingResultResponse: {
+            /**
+             * Phase
+             * @constant
+             */
+            phase: "training";
+            /** Base Scenario Digest */
+            base_scenario_digest: string;
+            config: components["schemas"]["AdaptiveEveTrainingConfigResponse"];
+            /** Episode Metrics */
+            episode_metrics: components["schemas"]["AdaptiveEveTrainingEpisodeResponse"][];
+            /** Total Steps */
+            total_steps: number;
+            /** Policy Digest */
+            policy_digest: string;
+        };
         /** AxisInput */
         AxisInput: {
             /** Target */
@@ -970,6 +1638,7 @@ export interface components {
             scenario?: components["schemas"]["ScenarioInput"] | null;
             /** Label */
             label?: string | null;
+            adaptive_eve?: components["schemas"]["AdaptiveEveRunInput"] | null;
         } & {
             [key: string]: unknown;
         };
@@ -1501,6 +2170,165 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    estimate_study_api_adaptive_eve_studies_estimate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdaptiveEveStudyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdaptiveEveStudyCostEstimateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_study_api_adaptive_eve_studies_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdaptiveEveStudyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdaptiveEveStudyCreatedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_study_api_adaptive_eve_studies__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobStatusResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_study_api_adaptive_eve_studies__job_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CancellationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_study_result_api_adaptive_eve_studies__job_id__result_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdaptiveEveStudyResultResponse"];
                 };
             };
             /** @description Validation Error */

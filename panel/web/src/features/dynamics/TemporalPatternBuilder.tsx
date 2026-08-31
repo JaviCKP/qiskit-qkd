@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
-import { Clock3 } from 'lucide-react'
+import { Clock3, Trash2 } from 'lucide-react'
 
 import type { ScenarioPayload } from '@/api/client'
+import { Button } from '@/components/panel'
 import { readTarget } from '@/features/shared/scenarioPaths'
 
 import {
@@ -31,16 +32,16 @@ const phenomenonTargets: Record<TemporalPhenomenon, string> = {
 
 const patternLabels: Record<TemporalPatternId, string> = {
   burst: 'Pulso de ruido',
-  degradation: 'Degradacion gradual',
+  degradation: 'Degradación gradual',
   drift: 'Deriva',
-  recovery: 'Recuperacion',
+  recovery: 'Recuperación',
   stable: 'Estable',
 }
 
 const phenomenonOptions: Array<{ id: TemporalPhenomenon; label: string }> = [
   { id: 'loss', label: 'Pérdida' },
   { id: 'error', label: 'Error' },
-  { id: 'alignment', label: 'Alineacion' },
+  { id: 'alignment', label: 'Alineación' },
   { id: 'background', label: 'Fondo' },
   { id: 'timing', label: 'Timing' },
   { id: 'eve', label: 'Eve' },
@@ -90,27 +91,11 @@ export function TemporalPatternBuilder({ scenario, onChange }: TemporalPatternBu
     [currentValue, duration, pattern, phenomenon, safeDirection, severity],
   )
   const technicalDescription = describeTemporalSchedule(schedule)
+  const activeScheduleCount = scenario.dynamic.parameter_schedules.length
 
   return (
-    <section className="rounded border border-border bg-surface p-4">
-      <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
-        <div>
-          <p className="text-xs uppercase tracking-normal text-slate-500">Dinamica temporal</p>
-          <h2 className="mt-1 text-lg font-semibold text-white">Patron temporal</h2>
-          <p className="mt-1 text-sm text-slate-400">
-            Construye una agenda coherente sin combinar modos temporales incompatibles.
-          </p>
-        </div>
-        <button
-          className="flex h-9 items-center justify-center gap-2 rounded border border-cyan px-3 text-sm text-cyan hover:bg-cyan/10"
-          onClick={() => onChange('dynamic.parameter_schedules', [schedule])}
-          type="button"
-        >
-          <Clock3 aria-hidden="true" size={16} />
-          Aplicar patron
-        </button>
-      </div>
-      <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-5">
+    <section className="space-y-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <SelectControl
           label="Modo"
           onChange={(value) => setPattern(value as TemporalPatternId)}
@@ -121,7 +106,7 @@ export function TemporalPatternBuilder({ scenario, onChange }: TemporalPatternBu
           value={pattern}
         />
         <SelectControl
-          label="Fenomeno"
+          label="Fenómeno"
           onChange={(value) => setPhenomenon(value as TemporalPhenomenon)}
           options={phenomenonOptions}
           value={phenomenon}
@@ -133,24 +118,35 @@ export function TemporalPatternBuilder({ scenario, onChange }: TemporalPatternBu
           value={severity}
         />
         <SelectControl
-          label="Duracion"
+          label="Duración"
           onChange={(value) => setDuration(value as TemporalDuration)}
           options={durationOptions}
           value={duration}
         />
         <SelectControl
-          label="Direccion"
+          label="Dirección"
           onChange={(value) => setDirection(value as TemporalDirection)}
           options={allowedDirections.map((item) => ({ id: item, label: directionLabels[item] }))}
           value={safeDirection}
         />
       </div>
-      <div
-        className="mt-4 rounded border border-border bg-background/60 p-3 text-sm text-slate-300"
-        title={technicalDescription}
-      >
-        <span className="text-slate-500">Agenda:</span> {scheduleLabel(schedule.target)} con perfil{' '}
-        {schedule.profile.kind}.
+
+      <div className="rounded-control border border-cyan/20 bg-cyan/5 p-3 text-sm text-slate-200" title={technicalDescription}>
+        Varía <b className="font-medium text-white">{scheduleLabel(schedule.target)}</b> con perfil{' '}
+        <span className="text-cyan">{profileLabel(schedule.profile.kind)}</span>.
+      </div>
+
+      <div className="flex flex-wrap justify-end gap-2">
+        {activeScheduleCount > 0 ? (
+          <Button onClick={() => onChange('dynamic.parameter_schedules', [])} tone="danger" type="button">
+            <Trash2 aria-hidden="true" size={15} />
+            Quitar variación
+          </Button>
+        ) : null}
+        <Button onClick={() => onChange('dynamic.parameter_schedules', [schedule])} tone="primary" type="button">
+          <Clock3 aria-hidden="true" size={15} />
+          Aplicar patrón
+        </Button>
       </div>
     </section>
   )
@@ -169,9 +165,9 @@ function SelectControl({
 }) {
   return (
     <label className="block">
-      <span className="text-xs text-slate-500">{label}</span>
+      <span className="text-xs font-medium text-slate-400">{label}</span>
       <select
-        className="mt-1 h-9 w-full rounded border border-border bg-background px-3 text-sm text-white outline-none focus:border-cyan"
+        className="mt-1.5 h-9 w-full rounded-control border border-border bg-background px-3 text-sm text-white outline-none transition-[color,border-color,box-shadow] hover:border-border-strong focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25"
         onChange={(event) => onChange(event.target.value)}
         value={value}
       >
@@ -185,13 +181,18 @@ function SelectControl({
   )
 }
 
+/** The backend profile kinds are English identifiers; the panel speaks Spanish. */
+function profileLabel(kind: string): string {
+  return ({ constant: 'constante', linear: 'lineal' } as Record<string, string>)[kind] ?? kind
+}
+
 function scheduleLabel(target: string): string {
   const labels: Record<string, string> = {
     'channel.background_count_rate_hz': 'fondo del canal',
     'channel.depolarizing_probability': 'error de canal',
     'channel.fixed_loss_db': 'pérdida fija',
-    'channel.polarization_rotation_y_rad': 'alineacion',
-    'eavesdropper.intercept_probability': 'interceptacion',
+    'channel.polarization_rotation_y_rad': 'alineación',
+    'eavesdropper.intercept_probability': 'interceptación',
     'timing.clock_offset_s': 'offset de reloj',
   }
   return labels[target] ?? 'parámetro seleccionado'

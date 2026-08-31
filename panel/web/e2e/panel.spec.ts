@@ -96,6 +96,96 @@ test.describe('QKD panel user journeys', () => {
     await expect(page.locator(':focus')).toBeVisible()
   })
 
+  test('trains adaptive EVE and explains every learning round at desktop and mobile widths', async ({ page }) => {
+    const consoleErrors = collectConsoleErrors(page)
+    await openFresh(page)
+    await page.locator('input[aria-label*="pulsos"]').fill('16')
+    await expect(page.getByText('Configuración válida', { exact: true })).toBeVisible()
+
+    await page.getByRole('radio', { name: /EVE adaptativa/ }).click()
+    await expect(page.getByText(/se revela el 25 %/i)).toBeVisible()
+    await page.getByLabel('Rondas de aprendizaje').fill('3')
+    await page.getByLabel('Exploración inicial').fill('0.8')
+    await runWithOptionalCostConfirmation(page)
+
+    await expect(page.getByRole('heading', { name: 'Ronda 1' })).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByRole('heading', { name: 'Ronda 2' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Ronda 3' })).toBeVisible()
+    await expect(page.getByText('Información EVE').first()).toBeVisible()
+    await expect(page.getByText(/Probó una alternativa|Eligió la estrategia/).first()).toBeVisible()
+    await assertNoHorizontalOverflow(page)
+
+    const experimentName = 'E2E EVE Adaptativa'
+    await page.getByLabel('Nombre del experimento', { exact: true }).fill(experimentName)
+    await page.getByRole('button', { name: 'Guardar', exact: true }).first().click()
+    await expect(page.getByText(/Experimento guardado como/)).toBeVisible()
+    await page.reload()
+    await page.getByRole('button', { name: /^Experimentos\b/ }).click()
+    const savedRow = page.getByRole('article').filter({ hasText: experimentName })
+    await expect(savedRow).toBeVisible()
+    await savedRow.getByRole('button', { name: 'Abrir', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Ronda 1' })).toBeVisible()
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(page.getByRole('heading', { name: 'EVE adaptativa' }).last()).toBeVisible()
+    await assertNoHorizontalOverflow(page)
+    expect(consoleErrors, 'adaptive EVE must not emit browser errors').toEqual([])
+  })
+
+  test('trains, freezes and compares EVE policies with common seeds, persistence and mobile layout', async ({ page }) => {
+    const consoleErrors = collectConsoleErrors(page)
+    await openFresh(page)
+    await page.locator('input[aria-label*="pulsos"]').fill('8')
+    await expect(page.getByText(/Configuraci.+lida/, { exact: true })).toBeVisible()
+
+    await page.getByRole('radio', { name: /EVE adaptativa/ }).click()
+    await page.getByRole('radio', { name: /Estudio comparativo/ }).click()
+    await expect(page.getByText(/PREVISUALIZACI.*R.*PIDA/)).toBeVisible()
+    const training = page.getByRole('group', { name: 'Entrenamiento' })
+    const evaluation = page.getByRole('group', { name: /Evaluaci.*congelada/ })
+    await training.getByLabel('Episodios').fill('2')
+    await training.getByLabel('Bloques / episodio').fill('2')
+    await evaluation.getByLabel('Episodios').fill('2')
+    await evaluation.getByLabel('Bloques / episodio').fill('2')
+    await page.getByText('Comparadores incluidos', { exact: true }).click()
+    await page.getByLabel(/Estrategias fijas de comparaci/).selectOption('no_attack')
+
+    await runWithOptionalCostConfirmation(page)
+    await expect(page.getByRole('heading', { name: 'Estudio comparativo de EVE' })).toBeVisible({ timeout: 90_000 })
+    await expect(page.getByText(/POL.*TICA CONGELADA/)).toBeVisible()
+    await expect(page.getByText(/DIAGN.*STICO DEL SIMULADOR/)).toBeVisible()
+    await expect(page.getByRole('img', { name: /Comparaci.*n de recompensa media por bloque/i })).toBeVisible()
+    await expect(page.getByRole('row', { name: /Pol.*tica aprendida/ })).toBeVisible()
+    await expect(page.getByRole('row', { name: /Sin ataque/ })).toBeVisible()
+
+    await page.getByRole('tab', { name: 'Entrenamiento' }).click()
+    await expect(page.getByRole('img', { name: /Evoluci.*n del entrenamiento/i })).toBeVisible()
+    await page.getByRole('tab', { name: /Pol.*tica/ }).click()
+    await expect(page.getByRole('button', { name: /Descargar pol.*tica/ })).toBeVisible()
+    await page.getByRole('tab', { name: /M.*todo/ }).click()
+    await expect(page.getByText(/no se usa como observaci.*n online/)).toBeVisible()
+
+    const experimentName = 'E2E Estudio EVE Congelada'
+    await page.getByLabel('Nombre del experimento', { exact: true }).fill(experimentName)
+    await page.getByRole('button', { name: 'Guardar', exact: true }).first().click()
+    await expect(page.getByText(/Experimento guardado como/)).toBeVisible()
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'Estudio comparativo de EVE' })).toBeVisible({ timeout: 30_000 })
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(page.getByText(/POL.*TICA CONGELADA/)).toBeVisible()
+    await expect(page.getByRole('tab', { name: /M.*todo/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: /Abortos p.*blicos/ })).toBeVisible()
+    for (const control of [
+      page.getByRole('tab', { name: /M.*todo/ }),
+      page.getByRole('button', { name: /Abortos p.*blicos/ }),
+    ]) {
+      expect(await control.evaluate((element) => element.getBoundingClientRect().right <= document.documentElement.clientWidth)).toBe(true)
+    }
+    await assertNoHorizontalOverflow(page)
+    expect(consoleErrors, 'comparative EVE study must not emit browser errors').toEqual([])
+  })
+
   test('shows the offline boundary and prevents execution', async ({ page }) => {
     await page.route('**/api/health', (route) => route.abort('failed'))
     await page.route('**/api/catalog', (route) => route.abort('failed'))

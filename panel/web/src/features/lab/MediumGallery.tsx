@@ -12,6 +12,8 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
+import { Button, InfoTip } from '@/components/panel'
+
 import type { MediumDefinition, MediumId } from './mediums'
 
 type MediumGalleryProps = {
@@ -40,27 +42,34 @@ export function MediumGallery({ media, activeMediumId, onOpen }: MediumGalleryPr
   const activeMedium = media.find((medium) => medium.id === activeMediumId)
   return (
     <section className={`min-w-0 rounded-panel border border-border bg-surface bg-panel-sheen p-4 shadow-panel sm:p-5 ${collapsed ? 'pb-3' : ''}`}>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <p className="text-2xs font-semibold uppercase tracking-eyebrow text-cyan">Experimentos preparados</p>
-          <h2 className="mt-1 text-base font-semibold text-white">
-            {collapsed ? `Medio activo: ${activeMedium?.shortLabel ?? activeMediumId}` : 'Empieza con un escenario que ya tiene sentido'}
-          </h2>
-          <p className="mt-1 text-sm text-slate-400">
-            {collapsed
-              ? activeMedium?.summary ?? 'Elige otro medio para cargar una plantilla completa.'
-              : 'Al elegir uno se configuran juntos emisor, canal y receptor.'}
-          </p>
+          <div className="mt-1 flex items-center gap-1">
+            <h2 className="truncate text-base font-semibold text-white">
+              {collapsed ? activeMedium?.shortLabel ?? activeMediumId : 'Elige un medio para empezar'}
+            </h2>
+            {collapsed ? null : (
+              <InfoTip
+                label="Plantillas de medio"
+                text="Cada medio carga una plantilla completa: configura a la vez emisor, canal y receptor, y reemplaza el borrador actual."
+              />
+            )}
+          </div>
+          {collapsed && activeMedium?.summary ? (
+            <p className="mt-1 text-sm text-slate-400">{activeMedium.summary}</p>
+          ) : null}
         </div>
-        <button
+        <Button
           aria-expanded={!collapsed}
-          className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-control border border-border bg-raised px-3 text-sm font-medium text-slate-300 transition-colors hover:border-border-strong hover:bg-overlay hover:text-white"
+          className="shrink-0"
           onClick={() => setCollapsed((value) => !value)}
+          tone="neutral"
           type="button"
         >
           {collapsed ? <ChevronDown aria-hidden="true" size={15} /> : <ChevronUp aria-hidden="true" size={15} />}
           {collapsed ? 'Cambiar medio' : 'Ocultar galería'}
-        </button>
+        </Button>
       </div>
       {collapsed ? (
         <div aria-label="Medios disponibles" className="mt-3 flex min-w-0 gap-1.5 overflow-x-auto pb-1" role="list">
@@ -70,7 +79,7 @@ export function MediumGallery({ media, activeMediumId, onOpen }: MediumGalleryPr
             return (
               <button
                 aria-pressed={active}
-                className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/30 ${
                   active
                     ? 'border-cyan/60 bg-cyan/10 text-cyan'
                     : 'border-border bg-background/50 text-slate-300 hover:border-border-strong hover:bg-raised hover:text-white'
@@ -93,7 +102,7 @@ export function MediumGallery({ media, activeMediumId, onOpen }: MediumGalleryPr
             return (
               <button
                 aria-pressed={active}
-                className={`group relative flex min-w-0 flex-col overflow-hidden rounded-control border p-3 text-left transition-all duration-200 ease-emphasis ${
+                className={`group relative flex min-w-0 flex-col overflow-hidden rounded-control border p-3 text-left outline-none transition-all duration-200 ease-emphasis focus-visible:ring-3 focus-visible:ring-ring/30 ${
                   active
                     ? 'border-cyan/70 bg-cyan/[0.07] shadow-glow'
                     : 'border-border bg-background/50 hover:-translate-y-0.5 hover:border-border-strong hover:bg-raised hover:shadow-lifted'

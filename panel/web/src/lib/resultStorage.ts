@@ -131,7 +131,7 @@ function parseJson(value: string): unknown {
 function compactRun(value: unknown, metadataOnly = false): unknown {
   if (!isRecord(value)) return null
   const run = metadataOnly
-    ? pickMetadata(value, ['jobId', 'label', 'digest', 'seed', 'startedAt', 'completedAt', 'costEstimate', 'status', 'scenario'])
+    ? pickMetadata(value, ['jobId', 'label', 'digest', 'seed', 'startedAt', 'completedAt', 'costEstimate', 'status', 'scenario', 'executionMode', 'adaptiveEve', 'adaptiveEveStudy', 'studyProgressPlan'])
     : { ...value, result: {} }
   if (isRecord(run.status)) run.status = compactStatus(run.status)
   return run

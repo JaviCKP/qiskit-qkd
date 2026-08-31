@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import time
 from concurrent.futures import Future, ThreadPoolExecutor
 from queue import SimpleQueue
@@ -26,6 +27,14 @@ def _slow_controlled_job(steps: int, *, job_control: JobControl) -> int:
         time.sleep(0.01)
         job_control.report(completed)
     return completed
+
+
+def _crash_worker_process() -> None:
+    os._exit(17)
+
+
+def _return_value(value: int) -> int:
+    return value
 
 
 class _CancellingProgressQueue:
@@ -81,6 +90,53 @@ def test_refresh_preserves_an_externally_cancelled_future_state() -> None:
 
     assert record.status == "cancelled"
     assert record.error is None
+
+
+def test_process_timeout_starts_on_worker_entry_not_executor_dispatch() -> None:
+    future: Future[object] = Future()
+    assert future.set_running_or_notify_cancel() is True
+    record = _record_with_future(future)
+    progress: SimpleQueue[object] = SimpleQueue()
+    cancellation = Event()
+    record.progress_queue = progress
+    record.cancellation_event = cancellation
+    record.timeout_s = 0.01
+    record.worker_start_tracked = True
+    record.worker_started = False
+
+    before_worker_entry = record.created_at + 1.0
+    record.refresh(now=before_worker_entry)
+
+    assert record.status == "queued"
+    assert record.started_at is None
+
+    control = JobControl(cancellation, progress, total=1)
+    control.mark_started()
+    record.refresh(now=before_worker_entry)
+
+    assert record.status == "running"
+    assert record.started_at == before_worker_entry
+
+    record.refresh(now=before_worker_entry + 0.02)
+
+    assert record.status == "cancellation_requested"
+    assert record.timed_out is True
+
+
+def test_process_job_can_be_cancelled_during_spawn_startup() -> None:
+    manager = JobManager(use_processes=False)
+    future: Future[object] = Future()
+    assert future.set_running_or_notify_cancel() is True
+    record = _record_with_future(future)
+    record.worker_start_tracked = True
+    record.cancellation_event = Event()
+    manager._records[record.job_id] = record
+
+    assert manager.cancel(record.job_id, kind="run") is False
+
+    assert record.status == "cancellation_requested"
+    assert record.started_at is None
+    assert record.cancellation_event.is_set() is True
 
 
 def test_manager_lookup_and_cancel_are_kind_safe() -> None:
@@ -336,5 +392,87 @@ def test_process_worker_cancels_cooperatively_and_leaves_no_live_work() -> None:
 
         assert record.status == "cancelled"
         assert 1 <= record.progress["done"] < record.progress["total"]
+    finally:
+        manager.shutdown()
+
+
+def test_cancelling_prefetched_job_does_not_terminate_running_peer() -> None:
+    manager = JobManager(
+        use_processes=True,
+        max_workers=1,
+        timeout_s=10.0,
+        cancellation_grace_s=0.02,
+    )
+    try:
+        first = manager.submit("sweep", _slow_controlled_job, 60, total=60)
+        deadline = time.monotonic() + 10.0
+        while time.monotonic() < deadline:
+            manager.get(first.job_id)
+            if first.status == "running" and first.progress["done"] >= 1:
+                break
+            time.sleep(0.01)
+        else:
+            pytest.fail("first heavy job did not start")
+
+        second = manager.submit("sweep", _return_value, 2)
+        while time.monotonic() < deadline:
+            manager.get(second.job_id)
+            if (
+                second.future is not None
+                and second.future.running()
+                and not second.worker_started
+            ):
+                break
+            time.sleep(0.005)
+        else:
+            pytest.fail("second heavy job was not prefetched")
+
+        assert manager.cancel(second.job_id) is False
+        time.sleep(0.05)
+        manager.cleanup()
+        assert first.status in {"running", "done"}
+        assert first.error_code != "WORKER_CRASHED"
+
+        while time.monotonic() < deadline:
+            manager.get(first.job_id)
+            manager.get(second.job_id)
+            if first.status == "done" and second.status == "cancelled":
+                break
+            time.sleep(0.01)
+        else:
+            pytest.fail("jobs did not reach their independent terminal states")
+    finally:
+        manager.shutdown()
+
+
+def test_broken_heavy_pool_is_recreated_without_affecting_main_pool() -> None:
+    manager = JobManager(use_processes=True, max_workers=2, timeout_s=10.0)
+    try:
+        crashed = manager.submit("sweep", _crash_worker_process)
+        deadline = time.monotonic() + 10.0
+        while time.monotonic() < deadline:
+            manager.get(crashed.job_id)
+            if crashed.status == "error":
+                break
+            time.sleep(0.01)
+        else:
+            pytest.fail("crashed worker was not observed")
+
+        assert crashed.error_code == "WORKER_CRASHED"
+        assert manager.readiness()["ready"] is True
+
+        heavy = manager.submit("sweep", _return_value, 23)
+        main = manager.submit("run", _return_value, 29)
+        while time.monotonic() < deadline:
+            manager.get(heavy.job_id)
+            manager.get(main.job_id)
+            if heavy.status == "done" and main.status == "done":
+                break
+            time.sleep(0.01)
+        else:
+            pytest.fail("recreated pools did not accept new work")
+
+        assert heavy.result == 23
+        assert main.result == 29
     finally:
         manager.shutdown()

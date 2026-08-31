@@ -142,11 +142,11 @@ test('asks before replacing an edited draft when changing medium', async () => {
 
   fireEvent.click(screen.getByRole('button', { name: 'Cambiar y descartar borrador' }))
   await waitFor(() => expect(useDesignerStore.getState().activeMediumId).toBe('underwater'))
-  expect(useDesignerStore.getState().hasUnsavedChanges).toBe(true)
+  expect(useDesignerStore.getState().editedFields).toHaveLength(0)
 
   fireEvent.click(screen.getByRole('button', { name: 'Satélite' }))
-  expect(await screen.findByRole('dialog', { name: 'Confirmar cambio de medio' })).toBeTruthy()
-  expect(useDesignerStore.getState().activeMediumId).toBe('underwater')
+  await waitFor(() => expect(useDesignerStore.getState().activeMediumId).toBe('satellite'))
+  expect(screen.queryByRole('dialog', { name: 'Confirmar cambio de medio' })).toBeNull()
 })
 
 test('keeps the last inspection visible while a changed scenario is being revalidated', async () => {
@@ -221,11 +221,12 @@ test('creates and exports a curve from an explicit base', async () => {
 
   fireEvent.click(await screen.findByRole('button', { name: /Curvas/ }))
   expect(await screen.findByRole('heading', { name: 'Análisis y curvas' })).toBeTruthy()
-  expect((screen.getByLabelText('Escenario base') as HTMLSelectElement).value).toBe('draft')
-  expect((screen.getByLabelText('Receta guiada') as HTMLSelectElement).value).toBe('skr-distance')
+  expect((screen.getByLabelText('Snapshot del experimento') as HTMLSelectElement).value).toBe('draft')
+  expect((screen.getByLabelText('Variable independiente (eje X)') as HTMLSelectElement).value).toBe('channel.distance_km')
+  expect(screen.queryByText('Receta guiada')).toBeNull()
 
-  await waitFor(() => expect((screen.getByRole('button', { name: /Generar curva/ }) as HTMLButtonElement).disabled).toBe(false))
-  fireEvent.click(screen.getByRole('button', { name: /Generar curva/ }))
+  await waitFor(() => expect((screen.getByRole('button', { name: /Ejecutar análisis/ }) as HTMLButtonElement).disabled).toBe(false))
+  fireEvent.click(screen.getByRole('button', { name: /Ejecutar análisis/ }))
 
   expect(await screen.findByRole('heading', { name: 'Resumen descriptivo' })).toBeTruthy()
   expect(useDesignerStore.getState().curves.at(-1)?.baseDigest).toBe('draft')
@@ -235,7 +236,7 @@ test('creates and exports a curve from an explicit base', async () => {
   expect(createObjectURL).toHaveBeenCalledTimes(1)
 })
 
-test('opens a guided curve with the completed run explicitly selected as its base', async () => {
+test('opens parameter analysis with the completed run explicitly selected as its base', async () => {
   const api = mockPanelFetch()
   vi.stubGlobal('fetch', api.fetchMock)
 
@@ -243,12 +244,12 @@ test('opens a guided curve with the completed run explicitly selected as its bas
 
   fireEvent.click(await screen.findByRole('button', { name: 'Ejecutar experimento' }))
   expect(await screen.findByText('CLAVE ESTIMADA')).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: /Tasa de clave estimada frente a distancia/ }))
+  fireEvent.click(screen.getByRole('button', { name: /Sensibilidad de parámetros/ }))
 
   expect(await screen.findByRole('heading', { name: 'Análisis y curvas' })).toBeTruthy()
-  expect((screen.getByLabelText(/Escenario base/) as HTMLSelectElement).value).toBe('run:run-test')
-  expect(screen.getByText(/Este run es el punto de partida/)).toBeTruthy()
-  expect(screen.getByText(/una curva necesita calcular nuevos puntos/i)).toBeTruthy()
+  expect((screen.getByLabelText(/Snapshot del experimento/) as HTMLSelectElement).value).toBe('run:run-test')
+  expect(screen.getByText(/Se conserva íntegro/)).toBeTruthy()
+  expect(screen.getByText(/escenario sin modificaciones ocultas/i)).toBeTruthy()
 })
 
 test('saves, rejects an invalid import and opens the saved experiment from the library', async () => {
@@ -296,9 +297,14 @@ function mockPanelFetch() {
     if (url === '/api/runs/run-test') {
       return jsonResponse({
         job_id: 'run-test',
+        kind: 'run',
         status: 'done',
         progress: { done: 1, total: 1 },
         elapsed_s: 0.2,
+        timestamps: {
+          created_at: '2026-08-29T12:00:00Z',
+          updated_at: '2026-08-29T12:00:00Z',
+        },
         result_summary: resultSummary(),
       })
     }
@@ -308,9 +314,14 @@ function mockPanelFetch() {
     if (url === '/api/sweeps/sweep-test') {
       return jsonResponse({
         job_id: 'sweep-test',
+        kind: 'sweep',
         status: 'done',
         progress: { done: 25, total: 25 },
         elapsed_s: 0.4,
+        timestamps: {
+          created_at: '2026-08-29T12:00:00Z',
+          updated_at: '2026-08-29T12:00:00Z',
+        },
       })
     }
     if (url === '/api/sweeps/sweep-test/result') {

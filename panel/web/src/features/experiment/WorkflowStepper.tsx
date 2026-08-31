@@ -31,9 +31,13 @@ export function WorkflowStepper({
                 className={`h-px w-4 sm:w-8 ${states[steps[index - 1].id] === 'complete' ? 'bg-success/40' : 'bg-border'}`}
               />
             ) : null}
+            {/* These jump to a section, so they are named as navigation: the
+                bare verb would otherwise collide with the real action buttons
+                that carry the same word ("Guardar", "Ejecutar"). */}
             <button
               aria-current={state === 'current' ? 'step' : undefined}
-              className={`flex items-center gap-2 rounded-control border px-2.5 py-2 text-sm font-medium transition-colors ${stepTone(state)}`}
+              aria-label={`Ir al paso ${index + 1}: ${step.label}`}
+              className={`flex items-center gap-2 rounded-control border px-2.5 py-2 text-sm font-medium outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/30 ${stepTone(state)}`}
               onClick={() => onSelect(step.id)}
               type="button"
             >

@@ -1,7 +1,9 @@
 import { CheckCircle2, CircleAlert, Cpu, Fingerprint, ShieldCheck, Waypoints } from 'lucide-react'
 
 import type { JsonObject } from '@/api/client'
-import { InfoTip } from '@/components/ui'
+import { InfoTip } from '@/components/panel'
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { isRecord } from '@/features/shared/scenarioPaths'
 import { formatNumber, metricRecord } from '@/lib/format'
 
@@ -117,13 +119,31 @@ export function DecoyResultView({ value }: { value: unknown }) {
         </div>
       ) : null}
       {intensities.length ? (
-        <div className="overflow-x-auto rounded-panel border border-border">
-          <table className="w-full min-w-[760px] text-left text-xs">
-            <thead className="bg-raised text-slate-400"><tr><th className="px-3 py-2.5">Intensidad</th><th className="px-3 py-2.5">μ</th><th className="px-3 py-2.5">Selección</th><th className="px-3 py-2.5">Pulsos</th><th className="px-3 py-2.5">Emitidos</th><th className="px-3 py-2.5">Detectados</th><th className="px-3 py-2.5">Cribados</th><th className="px-3 py-2.5">Ganancia</th><th className="px-3 py-2.5">QBER</th></tr></thead>
-            <tbody className="divide-y divide-border bg-background/35">
-              {intensities.map(({ name, item }) => <tr key={name}><td className="px-3 py-2.5 font-medium text-white">{intensityLabel(name)}</td><ValueCell value={item.mean_photon_number} /><ValueCell value={formatPercent(item.selection_fraction ?? item.selection_probability)} /><ValueCell value={item.pulses} /><ValueCell value={item.emitted} /><ValueCell value={item.detected} /><ValueCell value={item.sifted} /><ValueCell value={item.gain} /><ValueCell value={formatPercent(item.qber)} /></tr>)}
-            </tbody>
-          </table>
+        <div className="overflow-hidden rounded-panel border border-border">
+          <Table className="min-w-[760px] text-xs">
+            <TableHeader className="bg-raised">
+              <TableRow className="border-border hover:bg-transparent">
+                {decoyColumns.map((column) => (
+                  <TableHead className="h-9 px-3 text-2xs uppercase tracking-[0.08em] text-slate-500" key={column} scope="col">{column}</TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody className="bg-background/35">
+              {intensities.map(({ name, item }) => (
+                <TableRow className="border-border hover:bg-white/[0.02]" key={name}>
+                  <TableCell className="px-3 py-2.5 font-medium text-white">{intensityLabel(name)}</TableCell>
+                  <ValueCell value={item.mean_photon_number} />
+                  <ValueCell value={formatPercent(item.selection_fraction ?? item.selection_probability)} />
+                  <ValueCell value={item.pulses} />
+                  <ValueCell value={item.emitted} />
+                  <ValueCell value={item.detected} />
+                  <ValueCell value={item.sifted} />
+                  <ValueCell value={item.gain} />
+                  <ValueCell value={formatPercent(item.qber)} />
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         </div>
       ) : <p className="text-sm text-slate-400">No hay desglose de intensidades decoy en este resultado.</p>}
     </div>
@@ -157,13 +177,15 @@ export function ProvenanceResultView({ value }: { value: unknown }) {
         ]} />
       </div>
       {consumed.length || ignored.length ? (
-        <details className="rounded-panel border border-border bg-background/35">
-          <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-slate-300">Parámetros aplicados por el motor</summary>
-          <div className="grid gap-4 border-t border-border p-4 md:grid-cols-2">
-            <ParameterList label={`Aplicados (${consumed.length})`} values={consumed} tone="text-success" />
-            <ParameterList label={`Ignorados por este modelo (${ignored.length})`} values={ignored} tone="text-slate-500" />
-          </div>
-        </details>
+        <Accordion className="border-border bg-background/35" collapsible type="single">
+          <AccordionItem className="border-none" value="parameters">
+            <AccordionTrigger className="px-4 py-3 text-slate-300 hover:no-underline">Parámetros aplicados por el motor</AccordionTrigger>
+            <AccordionContent className="grid gap-4 border-t border-border p-4 md:grid-cols-2">
+              <ParameterList label={`Aplicados (${consumed.length})`} values={consumed} tone="text-success" />
+              <ParameterList label={`Ignorados por este modelo (${ignored.length})`} values={ignored} tone="text-slate-500" />
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
       ) : null}
     </div>
   )
@@ -195,8 +217,10 @@ function ParameterList({ label, values, tone }: { label: string; values: unknown
   return <div><p className={`text-xs font-medium ${tone}`}>{label}</p><ul className="mt-2 grid gap-1 text-2xs text-slate-400 sm:grid-cols-2">{values.map((value, index) => <li className="truncate font-mono" key={`${String(value)}-${index}`} title={String(value)}>• {String(value)}</li>)}</ul></div>
 }
 
+const decoyColumns = ['Intensidad', 'μ', 'Selección', 'Pulsos', 'Emitidos', 'Detectados', 'Cribados', 'Ganancia', 'QBER']
+
 function ValueCell({ value }: { value: unknown }) {
-  return <td className="px-3 py-2.5 font-mono text-slate-300">{formatDisplayValue(value)}</td>
+  return <TableCell className="px-3 py-2.5 font-mono text-slate-300">{formatDisplayValue(value)}</TableCell>
 }
 
 function flattenEntries(value: JsonObject, prefix = ''): Array<[string, unknown]> {

@@ -1,7 +1,7 @@
 import type { ChangeEvent } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Copy, Download, FlaskConical, Pencil, Search, Trash2, Upload } from 'lucide-react'
+import { CheckCircle2, Copy, Download, FlaskConical, Pencil, Search, Trash2, Upload } from 'lucide-react'
 
 import {
   createExperiment,
@@ -17,7 +17,8 @@ import {
   updateExperiment,
 } from '@/api/client'
 import { queryClient } from '@/app/queryClient'
-import { ApiErrorSummary, Button, Dialog, EmptyState, LoadingBlock } from '@/components/ui'
+import { ApiErrorSummary, Badge, Button, Dialog, EmptyState, InfoTip, LoadingBlock } from '@/components/panel'
+import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
 import { useDesignerStore } from '@/features/designer/scenarioStore'
 import { inferMediumFromScenario, mediumDefinitions, type MediumId } from '@/features/lab/mediums'
 import { isRecord } from '@/features/shared/scenarioPaths'
@@ -42,6 +43,7 @@ export function LibraryView({ onOpenExperiment }: { onOpenExperiment: () => void
   const [renameTarget, setRenameTarget] = useState<ExperimentSummary | null>(null)
   const [renameValue, setRenameValue] = useState('')
   const [importError, setImportError] = useState<Error | null>(null)
+  const [importSuccess, setImportSuccess] = useState<string | null>(null)
   const [openError, setOpenError] = useState<Error | null>(null)
   const [openingId, setOpeningId] = useState<string | null>(null)
   const openController = useRef<AbortController | null>(null)
@@ -96,8 +98,9 @@ export function LibraryView({ onOpenExperiment }: { onOpenExperiment: () => void
   })
   const importer = useMutation({
     mutationFn: (payload: JsonObject) => importExperiment(payload),
-    onSuccess: () => {
+    onSuccess: (response) => {
       setImportError(null)
+      setImportSuccess(`Experimento «${response.experiment.name}» importado correctamente.`)
       setPage(0)
       void queryClient.invalidateQueries({ queryKey: ['experiments'] })
     },
@@ -145,18 +148,23 @@ export function LibraryView({ onOpenExperiment }: { onOpenExperiment: () => void
     <div className="min-w-0 space-y-5 p-4 sm:p-6">
       <header className="flex flex-col gap-4 border-b border-border pb-5 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="text-2xs font-semibold uppercase tracking-[0.1em] text-cyan">Paso 5</p>
-          <h1 className="mt-1 text-xl font-semibold text-white">Biblioteca de experimentos</h1>
-          <p className="mt-1 text-sm text-slate-400">La lista usa summaries ligeros; el escenario completo se carga al abrir.</p>
+          <p className="text-2xs font-semibold uppercase tracking-eyebrow text-cyan">Guardados y plantillas</p>
+          <div className="mt-1 flex items-center gap-1">
+            <h1 className="text-xl font-semibold text-white">Biblioteca de experimentos</h1>
+            <InfoTip label="Biblioteca de experimentos" text="La lista usa resúmenes ligeros; el escenario completo se carga al abrir." />
+          </div>
         </div>
-        <label className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-control border border-border bg-raised px-3 text-sm text-slate-200 hover:border-cyan hover:text-cyan">
+        <label
+          className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-control border border-border bg-raised px-3 text-sm text-slate-200 transition-colors hover:border-cyan hover:text-cyan focus-within:ring-3 focus-within:ring-ring/25"
+          title="Carga un .qkd.json exportado por el panel"
+        >
           <Upload aria-hidden="true" size={15} /> Importar experimento
-          <input accept="application/json,.qkd.json" className="sr-only" onChange={(event) => void importFromFile(event, importer.mutate, setImportError)} type="file" />
+          <input accept="application/json,.qkd.json" className="sr-only" onChange={(event) => { setImportSuccess(null); void importFromFile(event, importer.mutate, setImportError) }} type="file" />
         </label>
       </header>
 
       <section aria-label="Filtros de biblioteca" className="grid gap-3 rounded-panel border border-border bg-surface p-3 md:grid-cols-2 xl:grid-cols-[minmax(220px,1fr)_160px_180px_150px_190px]">
-        <label className="relative block"><Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={15} /><span className="sr-only">Buscar experimento</span><input className="h-9 w-full rounded-control border border-border bg-background pl-9 pr-3 text-sm text-white focus:border-cyan" onChange={(event) => setSearch(event.target.value)} placeholder="Buscar nombre, digest o tag" value={search} /></label>
+        <label className="relative block"><Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={15} /><span className="sr-only">Buscar experimento</span><input className={`h-9 w-full pl-9 pr-3 text-sm ${libraryControlClass}`} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar nombre, digest o tag" value={search} /></label>
         <FilterSelect label="Protocolo" onChange={setProtocol} options={[['all', 'Todos'], ['bb84', 'BB84'], ['e91', 'E91']]} value={protocol} />
         <FilterSelect label="Medio" onChange={(value) => setMedium(value as 'all' | MediumId)} options={[['all', 'Todos los medios'], ...Object.entries(mediumDefinitions).map(([id, definition]) => [id, definition.shortLabel])]} value={medium} />
         <FilterSelect label="Fecha" onChange={setDate} options={[['all', 'Cualquier fecha'], ['7', 'Ultimos 7 dias'], ['30', 'Ultimos 30 dias']]} value={date} />
@@ -164,6 +172,7 @@ export function LibraryView({ onOpenExperiment }: { onOpenExperiment: () => void
       </section>
 
       {importError ? <ApiErrorSummary error={importError} recoveryHint="Elige un archivo JSON completo exportado por QKD Workbench y vuelve a intentarlo." /> : null}
+      {importSuccess ? <p className="flex items-center gap-2 rounded-control border border-success/30 bg-success/[0.06] px-3 py-2 text-sm text-success" role="status"><CheckCircle2 aria-hidden="true" size={16} /> {importSuccess}</p> : null}
       {openError ? <ApiErrorSummary error={openError} recoveryHint="Comprueba que la API siga activa y vuelve a abrir el experimento." /> : null}
       {importer.error ? <ApiErrorSummary error={importer.error} /> : null}
       {duplicate.error ? <ApiErrorSummary error={duplicate.error} /> : null}
@@ -175,11 +184,8 @@ export function LibraryView({ onOpenExperiment }: { onOpenExperiment: () => void
       {experiments.isLoading || presets.isLoading ? <LoadingBlock label="Cargando biblioteca" /> : null}
 
       {items.length ? (
-        <section aria-label="Resultados de biblioteca" className="overflow-hidden rounded-panel border border-border bg-surface">
-          <div className="hidden grid-cols-[minmax(260px,1fr)_100px_110px_100px_150px_290px] gap-3 border-b border-border bg-raised px-4 py-2 text-2xs font-semibold uppercase tracking-[0.08em] text-slate-500 xl:grid"><span>Experimento</span><span>Origen</span><span>Protocolo</span><span>Medio</span><span>Contenido</span><span>Acciones</span></div>
-          <div className="divide-y divide-border">
-            {items.map((item) => <LibraryRow disabled={openingId !== null || duplicate.isPending} item={item} key={itemKey(item)} onDelete={setDeleteTarget} onDuplicate={(value) => duplicate.mutate(value)} onOpen={(value) => void openItem(value)} onRename={(experiment) => { setRenameTarget(experiment); setRenameValue(experiment.name) }} />)}
-          </div>
+        <section aria-label="Resultados de biblioteca" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+          {items.map((item) => <LibraryCard disabled={openingId !== null || duplicate.isPending} item={item} key={itemKey(item)} onDelete={setDeleteTarget} onDuplicate={(value) => duplicate.mutate(value)} onOpen={(value) => void openItem(value)} onRename={(experiment) => { setRenameTarget(experiment); setRenameValue(experiment.name) }} />)}
         </section>
       ) : !experiments.isLoading && !presets.isLoading && !experiments.isError && !presets.isError ? <EmptyState description="Prueba a quitar filtros o importa un experimento JSON exportado por el panel." title="No hay experimentos que coincidan" /> : null}
 
@@ -198,14 +204,14 @@ export function LibraryView({ onOpenExperiment }: { onOpenExperiment: () => void
         </div>
       </Dialog>
       <Dialog className="max-w-md" onClose={() => setRenameTarget(null)} open={renameTarget !== null} title="Renombrar experimento">
-        <label className="block"><span className="text-xs text-slate-500">Nuevo nombre</span><input autoFocus className="mt-1 h-10 w-full rounded-control border border-border bg-background px-3 text-sm text-white focus:border-cyan" maxLength={200} onChange={(event) => setRenameValue(event.target.value)} value={renameValue} /></label>
+        <label className="block"><span className="text-xs text-slate-500">Nuevo nombre</span><input autoFocus className={`mt-1 h-10 w-full px-3 text-sm ${libraryControlClass}`} maxLength={200} onChange={(event) => setRenameValue(event.target.value)} value={renameValue} /></label>
         <div className="mt-5 flex justify-end gap-2"><Button onClick={() => setRenameTarget(null)} tone="ghost" type="button">Cancelar</Button><Button disabled={!renameValue.trim() || rename.isPending || !renameTarget} onClick={() => renameTarget && rename.mutate({ id: renameTarget.id, name: renameValue.trim() })} tone="primary" type="button">Guardar nombre</Button></div>
       </Dialog>
     </div>
   )
 }
 
-function LibraryRow({ item, disabled, onOpen, onDuplicate, onRename, onDelete }: { item: LibraryItem; disabled: boolean; onOpen: (item: LibraryItem) => void; onDuplicate: (item: LibraryItem) => void; onRename: (experiment: ExperimentSummary) => void; onDelete: (experiment: ExperimentSummary) => void }) {
+function LibraryCard({ item, disabled, onOpen, onDuplicate, onRename, onDelete }: { item: LibraryItem; disabled: boolean; onOpen: (item: LibraryItem) => void; onDuplicate: (item: LibraryItem) => void; onRename: (experiment: ExperimentSummary) => void; onDelete: (experiment: ExperimentSummary) => void }) {
   const source = item.kind === 'user' ? item.experiment : item.preset
   const scenario = item.kind === 'preset' ? item.preset.scenario : null
   const protocol = item.kind === 'user' ? summaryProtocol(item.experiment) : scenario?.protocol.name ?? '—'
@@ -213,11 +219,50 @@ function LibraryRow({ item, disabled, onOpen, onDuplicate, onRename, onDelete }:
   const medium = mediumDefinitions[mediumId]?.shortLabel ?? mediumId
   const experiment = item.kind === 'user' ? item.experiment : null
   const content = experiment ? `${countLabel(experiment.runs_count, 'ejecucion', 'ejecuciones')} · ${countLabel(experiment.curves_count, 'curva', 'curvas')}` : 'Escenario base'
-  return <article className="grid gap-3 px-4 py-4 hover:bg-white/[0.02] xl:grid-cols-[minmax(260px,1fr)_100px_110px_100px_150px_290px] xl:items-center"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h2 className="truncate text-sm font-semibold text-white" title={source.name}>{source.name}</h2></div><p className="mt-1 font-mono text-2xs text-slate-500">{source.digest.slice(0, 16)}</p><p className="mt-1 text-2xs text-slate-600">{item.kind === 'user' ? `Actualizado ${formatDate(item.experiment.updated_at)}` : 'Preset integrado · solo lectura'}</p></div><div><span className={`rounded-control border px-2 py-1 text-2xs ${item.kind === 'preset' ? 'border-cyan/40 text-cyan' : 'border-border text-slate-300'}`}>{item.kind === 'preset' ? 'Integrado' : 'Usuario'}</span></div><p className="text-xs uppercase text-slate-300">{protocol}</p><p className="text-xs text-slate-300">{medium}</p><p className="text-xs text-slate-400">{content}</p><div className="flex flex-wrap gap-1.5"><Button disabled={disabled} onClick={() => onOpen(item)} size="sm" tone="primary" type="button"><FlaskConical aria-hidden="true" size={13} /> {disabled ? 'Cargando...' : 'Abrir'}</Button><Button disabled={disabled} onClick={() => onDuplicate(item)} size="sm" tone="neutral" type="button"><Copy aria-hidden="true" size={13} /> Duplicar</Button><Button disabled={disabled} onClick={() => void exportItem(item)} size="sm" tone="ghost" type="button"><Download aria-hidden="true" size={13} /><span className="sr-only">Exportar {source.name}</span></Button>{experiment ? <Button disabled={disabled} onClick={() => onRename(experiment)} size="sm" tone="ghost" type="button"><Pencil aria-hidden="true" size={13} /><span className="sr-only">Renombrar {source.name}</span></Button> : null}{experiment ? <Button disabled={disabled} onClick={() => onDelete(experiment)} size="sm" tone="ghost" type="button"><Trash2 aria-hidden="true" size={13} /><span className="sr-only">Eliminar {source.name}</span></Button> : null}</div></article>
+  return (
+    // `Card` renders a plain div, so the article element stays on the outside
+    // to keep each entry an addressable landmark in the list.
+    <article className="min-w-0">
+      <Card className="h-full min-w-0 gap-3 rounded-panel py-4 shadow-panel ring-border transition-shadow hover:shadow-lifted">
+        <CardHeader className="gap-1 px-4">
+          <div className="flex items-start justify-between gap-2">
+            <h2 className="min-w-0 truncate text-sm font-semibold text-white" title={source.name}>{source.name}</h2>
+            <Badge
+              className={`shrink-0 ${item.kind === 'preset' ? 'border-cyan/40 text-cyan' : 'border-border text-slate-400'}`}
+              variant="outline"
+            >
+              {item.kind === 'preset' ? 'Integrado' : 'Usuario'}
+            </Badge>
+          </div>
+          <p className="truncate font-mono text-2xs text-slate-500" title={source.digest}>{source.digest.slice(0, 16)}</p>
+        </CardHeader>
+        <CardContent className="space-y-2 px-4">
+          <div className="flex flex-wrap gap-1.5">
+            <Badge className="uppercase" variant="secondary">{protocol || '—'}</Badge>
+            <Badge variant="secondary">{medium}</Badge>
+          </div>
+          <p className="text-xs text-slate-400">{content}</p>
+          <p className="text-2xs text-slate-600">
+            {item.kind === 'user' ? `Actualizado ${formatDate(item.experiment.updated_at)}` : 'Preset integrado · solo lectura'}
+          </p>
+        </CardContent>
+        <CardFooter className="flex-wrap gap-1.5 border-t border-border px-4 pt-3">
+          <Button className="flex-1" disabled={disabled} onClick={() => onOpen(item)} size="sm" tone="primary" type="button"><FlaskConical aria-hidden="true" size={13} /> {disabled ? 'Cargando...' : 'Abrir'}</Button>
+          <Button disabled={disabled} onClick={() => onDuplicate(item)} size="sm" tone="neutral" type="button"><Copy aria-hidden="true" size={13} /> Duplicar</Button>
+          <Button disabled={disabled} onClick={() => void exportItem(item)} size="sm" title={`Exportar ${source.name}`} tone="ghost" type="button"><Download aria-hidden="true" size={13} /><span className="sr-only">Exportar {source.name}</span></Button>
+          {experiment ? <Button disabled={disabled} onClick={() => onRename(experiment)} size="sm" title={`Renombrar ${source.name}`} tone="ghost" type="button"><Pencil aria-hidden="true" size={13} /><span className="sr-only">Renombrar {source.name}</span></Button> : null}
+          {experiment ? <Button disabled={disabled} onClick={() => onDelete(experiment)} size="sm" title={`Eliminar ${source.name}`} tone="ghost" type="button"><Trash2 aria-hidden="true" size={13} /><span className="sr-only">Eliminar {source.name}</span></Button> : null}
+        </CardFooter>
+      </Card>
+    </article>
+  )
 }
 
+const libraryControlClass =
+  'rounded-control border border-border bg-background text-white outline-none transition-[color,border-color,box-shadow] hover:border-border-strong focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25'
+
 function FilterSelect({ label, value, options, onChange }: { label: string; value: string; options: string[][]; onChange: (value: string) => void }) {
-  return <label className="block"><span className="sr-only">{label}</span><select aria-label={label} className="h-9 w-full rounded-control border border-border bg-background px-2 text-xs text-white focus:border-cyan" onChange={(event) => onChange(event.target.value)} value={value}>{options.map(([optionValue, optionLabel]) => <option key={optionValue} value={optionValue}>{optionLabel}</option>)}</select></label>
+  return <label className="block"><span className="sr-only">{label}</span><select aria-label={label} className={`h-9 w-full px-2 text-xs ${libraryControlClass}`} onChange={(event) => onChange(event.target.value)} value={value}>{options.map(([optionValue, optionLabel]) => <option key={optionValue} value={optionValue}>{optionLabel}</option>)}</select></label>
 }
 
 function countLabel(count: number, singular: string, plural: string): string {

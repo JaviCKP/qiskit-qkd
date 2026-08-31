@@ -315,6 +315,18 @@ export type CancellationResponse = {
   status?: JobStatus['status'] | null
 }
 
+export type AdaptiveEveRunConfig = {
+  blocks: number
+  policy_seed: number | null
+  initial_exploration_rate: number
+}
+
+export type AdaptiveEveStudyRequest = components['schemas']['AdaptiveEveStudyRequest']
+export type AdaptiveEveStudyCostEstimate = components['schemas']['AdaptiveEveStudyCostEstimateResponse']
+export type AdaptiveEveStudyCreated = components['schemas']['AdaptiveEveStudyCreatedResponse']
+export type AdaptiveEveStudyProgressPlan = components['schemas']['AdaptiveEveStudyProgressPlanResponse']
+export type AdaptiveEveStudyResult = components['schemas']['AdaptiveEveStudyResultResponse']
+
 export type ExperimentSummary = components['schemas']['ExperimentSummary'] & { __detail?: Experiment }
 export type ExperimentPagination = components['schemas']['ExperimentPagination']
 
@@ -423,15 +435,27 @@ export async function createRun(
   scenario: ScenarioPayload,
   label: string,
   signal?: AbortSignal,
+  adaptiveEve?: AdaptiveEveRunConfig | null,
 ): Promise<components['schemas']['RunCreatedResponse']> {
-  return postJson('/api/runs', { scenario, label }, signal, isRunCreated)
+  return postJson(
+    '/api/runs',
+    adaptiveEve ? { scenario, label, adaptive_eve: adaptiveEve } : { scenario, label },
+    signal,
+    isRunCreated,
+  )
 }
 
 export async function estimateRun(
   scenario: ScenarioPayload,
   signal?: AbortSignal,
+  adaptiveEve?: AdaptiveEveRunConfig | null,
 ): Promise<CostEstimate> {
-  return postJson('/api/runs/estimate', { scenario }, signal, isCostEstimate)
+  return postJson(
+    '/api/runs/estimate',
+    adaptiveEve ? { scenario, adaptive_eve: adaptiveEve } : { scenario },
+    signal,
+    isCostEstimate,
+  )
 }
 
 export async function fetchRunStatus(jobId: string, signal?: AbortSignal): Promise<JobStatus> {
@@ -441,8 +465,10 @@ export async function fetchRunStatus(jobId: string, signal?: AbortSignal): Promi
 export async function fetchRunResult(
   jobId: string,
   signal?: AbortSignal,
+  includeDiagnostics = false,
 ): Promise<JsonObject> {
-  return fetchJson(`/api/runs/${jobId}/result`, signal, isJsonObject)
+  const suffix = includeDiagnostics ? '?include_diagnostics=true' : ''
+  return fetchJson(`/api/runs/${jobId}/result${suffix}`, signal, isJsonObject)
 }
 
 export async function cancelRun(
@@ -450,6 +476,41 @@ export async function cancelRun(
   signal?: AbortSignal,
 ): Promise<CancellationResponse> {
   return deleteJson(`/api/runs/${jobId}`, signal, isCancellationResponse)
+}
+
+export async function estimateAdaptiveEveStudy(
+  body: AdaptiveEveStudyRequest,
+  signal?: AbortSignal,
+): Promise<AdaptiveEveStudyCostEstimate> {
+  return postJson('/api/adaptive-eve/studies/estimate', body, signal, isAdaptiveEveStudyCostEstimate)
+}
+
+export async function createAdaptiveEveStudy(
+  body: AdaptiveEveStudyRequest,
+  signal?: AbortSignal,
+): Promise<AdaptiveEveStudyCreated> {
+  return postJson('/api/adaptive-eve/studies', body, signal, isAdaptiveEveStudyCreated)
+}
+
+export async function fetchAdaptiveEveStudyStatus(
+  jobId: string,
+  signal?: AbortSignal,
+): Promise<JobStatus> {
+  return fetchJson(`/api/adaptive-eve/studies/${jobId}`, signal, isJobStatus)
+}
+
+export async function fetchAdaptiveEveStudyResult(
+  jobId: string,
+  signal?: AbortSignal,
+): Promise<AdaptiveEveStudyResult> {
+  return fetchJson(`/api/adaptive-eve/studies/${jobId}/result`, signal, isAdaptiveEveStudyResult)
+}
+
+export async function cancelAdaptiveEveStudy(
+  jobId: string,
+  signal?: AbortSignal,
+): Promise<CancellationResponse> {
+  return deleteJson(`/api/adaptive-eve/studies/${jobId}`, signal, isCancellationResponse)
 }
 
 export async function createSweep(body: {
@@ -734,6 +795,263 @@ function isSweepCostEstimate(value: unknown): value is SweepCostEstimate {
     && typeof value.estimated_total_bytes === 'number'
 }
 
+function isAdaptiveEveStudyProgressPlan(value: unknown): value is AdaptiveEveStudyProgressPlan {
+  return isRecord(value)
+    && value.unit === 'bb84_block'
+    && isFiniteNonNegativeInteger(value.total)
+    && Array.isArray(value.phases)
+    && value.phases.every((phase) => isRecord(phase)
+      && (phase.id === 'training' || phase.id === 'evaluation')
+      && isFiniteNonNegativeInteger(phase.start)
+      && isFiniteNonNegativeInteger(phase.total)
+      && (!('policy_ids' in phase) || phase.policy_ids == null || isStringArray(phase.policy_ids)))
+}
+
+function isAdaptiveEveStudyCostEstimate(value: unknown): value is AdaptiveEveStudyCostEstimate {
+  return isCostEstimate(value)
+    && isFiniteNonNegativeInteger(value.training_evaluations)
+    && isFiniteNonNegativeInteger(value.evaluation_evaluations)
+    && isFiniteNonNegativeInteger(value.policy_count)
+    && isStringArray(value.policy_ids)
+    && isFiniteNonNegativeInteger(value.estimated_result_rows)
+    && isFiniteNonNegativeInteger(value.estimated_artifact_bytes)
+    && isAdaptiveEveStudyProgressPlan(value.progress_plan)
+}
+
+function isAdaptiveEveStudyCreated(value: unknown): value is AdaptiveEveStudyCreated {
+  return isRecord(value)
+    && typeof value.job_id === 'string'
+    && isJobStatusValue(value.status)
+    && typeof value.digest === 'string'
+    && isStringArray(value.policy_ids)
+    && isAdaptiveEveStudyProgressPlan(value.progress_plan)
+    && isAdaptiveEveStudyCostEstimate(value.cost_estimate)
+}
+
+function isAdaptiveEveStudyResult(value: unknown): value is AdaptiveEveStudyResult {
+  if (!isRecord(value)
+    || value.schema_version !== 1
+    || value.kind !== 'adaptive_eve_study'
+    || value.analysis_scope !== 'simulator_diagnostic'
+    || typeof value.requested_scenario_digest !== 'string'
+    || typeof value.effective_scenario_digest !== 'string'
+    || !isAdaptiveEveStudyProgressPlan(value.progress_plan)
+    || !isRecord(value.training)
+    || !isRecord(value.evaluation)
+    || !isRecord(value.policy)
+    || !isRecord(value.provenance)) return false
+  return value.training.phase === 'training'
+    && typeof value.training.base_scenario_digest === 'string'
+    && isAdaptiveTrainingConfig(value.training.config)
+    && Array.isArray(value.training.episode_metrics)
+    && value.training.episode_metrics.every(isAdaptiveTrainingMetric)
+    && isFiniteNonNegativeInteger(value.training.total_steps)
+    && typeof value.training.policy_digest === 'string'
+    && value.evaluation.phase === 'evaluation'
+    && isAdaptiveEvaluationConfig(value.evaluation.config)
+    && value.evaluation.learning_applied === false
+    && value.evaluation.common_environment_seeds === true
+    && typeof value.evaluation.policy_digest_before === 'string'
+    && value.evaluation.policy_digest_before === value.evaluation.policy_digest_after
+    && value.evaluation.policy_digest_before === value.training.policy_digest
+    && isStringArray(value.evaluation.policy_ids)
+    && Array.isArray(value.evaluation.episode_metrics)
+    && value.evaluation.episode_metrics.every(isAdaptiveEvaluationMetric)
+    && Array.isArray(value.evaluation.policy_summaries)
+    && value.evaluation.policy_summaries.every(isAdaptivePolicySummary)
+    && isAdaptivePolicyArtifact(value.policy)
+    && value.policy.policy_digest === value.training.policy_digest
+    && isAdaptiveStudyProvenance(value.provenance)
+}
+
+function isAdaptiveEpisodeMetric(value: unknown): boolean {
+  return isRecord(value)
+    && isFiniteNonNegativeInteger(value.episode_index)
+    && isNumberArray(value.block_seeds)
+    && value.block_seeds.every(isFiniteNonNegativeInteger)
+    && isFiniteNumber(value.mean_reward_per_block)
+    && isFiniteNumberOrNull(value.eve_information_fraction)
+    && isFiniteNumberOrNull(value.public_abort_fraction)
+    && isFiniteNonNegativeInteger(value.undecidable_block_count)
+    && isFiniteNonNegativeInteger(value.block_count)
+    && value.undecidable_block_count <= value.block_count
+    && isFiniteNonNegativeInteger(value.sifted_total)
+    && isNonNegativeIntegerRecord(value.action_counts)
+}
+
+function isAdaptiveTrainingMetric(value: unknown): boolean {
+  return isAdaptiveEpisodeMetric(value)
+    && isRecord(value)
+    && isFiniteNonNegativeInteger(value.first_global_step)
+    && isFiniteNonNegativeInteger(value.last_global_step)
+    && value.last_global_step >= value.first_global_step
+    && isFiniteNonNegativeInteger(value.exploration_count)
+    && isFiniteNonNegativeInteger(value.exploitation_count)
+}
+
+function isAdaptiveEvaluationMetric(value: unknown): boolean {
+  return isAdaptiveEpisodeMetric(value)
+    && isRecord(value)
+    && typeof value.policy_id === 'string'
+    && isFiniteNumber(value.mean_reward_per_block)
+}
+
+function isAdaptivePolicySummary(value: unknown): boolean {
+  return isRecord(value)
+    && typeof value.policy_id === 'string'
+    && isFiniteNonNegativeInteger(value.episode_count)
+    && isAdaptiveMetricAggregate(value.mean_reward_per_block)
+    && isAdaptiveMetricAggregate(value.eve_information_fraction)
+    && isAdaptiveMetricAggregate(value.public_abort_fraction)
+}
+
+function isAdaptiveMetricAggregate(value: unknown): boolean {
+  if (!isRecord(value)
+    || !isFiniteNonNegativeInteger(value.n_total)
+    || !isFiniteNonNegativeInteger(value.n_valid)
+    || !isFiniteNonNegativeInteger(value.n_missing)
+    || value.n_valid + value.n_missing !== value.n_total) return false
+  const statistics = [value.mean, value.minimum, value.maximum]
+  if (value.n_valid === 0) return statistics.every((item) => item === null)
+  return statistics.every(isFiniteNumber)
+    && (value.minimum as number) <= (value.mean as number)
+    && (value.mean as number) <= (value.maximum as number)
+}
+
+function isAdaptiveTrainingConfig(value: unknown): boolean {
+  return isRecord(value)
+    && isPositiveInteger(value.episodes)
+    && isPositiveInteger(value.blocks_per_episode)
+    && (value.seed == null || isFiniteNonNegativeInteger(value.seed))
+    && value.retain_block_traces === false
+}
+
+function isAdaptiveEvaluationConfig(value: unknown): boolean {
+  return isAdaptiveTrainingConfig(value)
+    && isRecord(value)
+    && (value.fixed_action_names === null || isStringArray(value.fixed_action_names))
+    && typeof value.include_random_uniform === 'boolean'
+    && typeof value.include_public_heuristic === 'boolean'
+}
+
+function isAdaptivePolicyArtifact(value: unknown): boolean {
+  if (!isRecord(value)
+    || value.schema_version !== 1
+    || value.artifact_type !== 'adaptive_eve_policy'
+    || value.algorithm !== 'tabular_q_learning'
+    || !isAdaptiveStateEncoder(value.state_encoder)
+    || !isAdaptiveEnvironment(value.environment)
+    || !Array.isArray(value.actions)
+    || value.actions.length === 0
+    || !value.actions.every(isAdaptiveAction)
+    || typeof value.action_catalog_digest !== 'string'
+    || !isFiniteQTable(value.q_table)
+    || typeof value.fallback_action !== 'string'
+    || !isAdaptiveLearnerConfig(value.learner_config)
+    || !isFiniteNonNegativeInteger(value.policy_seed)
+    || !isFiniteNonNegativeInteger(value.completed_steps)
+    || !isFiniteNonNegativeInteger(value.training_episodes)
+    || typeof value.library_version !== 'string'
+    || !(value.parent_policy_digest === null || typeof value.parent_policy_digest === 'string')
+    || typeof value.policy_digest !== 'string') return false
+  if (value.completed_steps < value.training_episodes
+    || (value.training_episodes > 0 && Object.keys(value.q_table).length === 0)) return false
+  return value.actions.some((action) => isRecord(action)
+    && action.name === value.fallback_action
+    && action.kind === 'none')
+}
+
+function isAdaptiveStateEncoder(value: unknown): boolean {
+  return isRecord(value)
+    && value.schema_version === 1
+    && value.name === 'public_qber_gain_source_v1'
+    && isFiniteNumber(value.safe_qber_ratio)
+    && isFiniteNumber(value.critical_qber_ratio)
+    && isFiniteNumber(value.gain_drop_tolerance)
+}
+
+function isAdaptiveEnvironment(value: unknown): boolean {
+  return isRecord(value)
+    && value.schema_version === 1
+    && typeof value.semantic_scenario_digest === 'string'
+    && value.protocol_name === 'bb84'
+    && (value.source_mode === 'single_photon' || value.source_mode === 'weak_coherent')
+    && typeof value.attack_position === 'string'
+}
+
+function isAdaptiveAction(value: unknown): boolean {
+  return isRecord(value)
+    && typeof value.name === 'string'
+    && (value.kind === 'none' || value.kind === 'intercept_resend' || value.kind === 'photon_number_splitting')
+    && isFiniteNumber(value.intercept_probability)
+    && isFiniteNumber(value.pns_split_probability)
+    && isFiniteNumber(value.pns_block_single_photon_probability)
+}
+
+function isAdaptiveLearnerConfig(value: unknown): boolean {
+  if (!isRecord(value) || !isPositiveInteger(value.blocks)) return false
+  const numericFields = [
+    'learning_rate',
+    'discount_factor',
+    'initial_exploration_rate',
+    'minimum_exploration_rate',
+    'exploration_decay',
+    'safe_qber_ratio',
+    'critical_qber_ratio',
+    'gain_drop_tolerance',
+    'information_reward_weight',
+    'qber_risk_penalty_weight',
+    'abort_penalty_weight',
+    'gain_drop_penalty_weight',
+  ]
+  return numericFields.every((field) => isFiniteNumber(value[field]))
+    && (value.policy_seed === null || isFiniteNonNegativeInteger(value.policy_seed))
+}
+
+function isAdaptiveStudyProvenance(value: unknown): boolean {
+  return isRecord(value)
+    && value.seed_derivation === 'sha256_labeled_v1'
+    && (value.training_seed == null || isFiniteNonNegativeInteger(value.training_seed))
+    && (value.evaluation_seed == null || isFiniteNonNegativeInteger(value.evaluation_seed))
+    && value.common_environment_seeds === true
+    && value.training_reward_scope === 'simulator_diagnostic'
+    && value.evaluation_learning_applied === false
+    && (value.warm_start_policy_digest === null || typeof value.warm_start_policy_digest === 'string')
+}
+
+function isFiniteQTable(value: unknown): boolean {
+  return isRecord(value) && Object.values(value).every((row) => isRecord(row)
+    && Object.values(row).every(isFiniteNumber))
+}
+
+function isNonNegativeIntegerRecord(value: unknown): boolean {
+  return isRecord(value) && Object.values(value).every(isFiniteNonNegativeInteger)
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value)
+}
+
+function isFiniteNumberOrNull(value: unknown): value is number | null {
+  return value === null || isFiniteNumber(value)
+}
+
+function isFiniteNonNegativeInteger(value: unknown): value is number {
+  return Number.isInteger(value) && typeof value === 'number' && value >= 0
+}
+
+function isPositiveInteger(value: unknown): value is number {
+  return isFiniteNonNegativeInteger(value) && value > 0
+}
+
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string')
+}
+
+function isNumberArray(value: unknown): value is number[] {
+  return Array.isArray(value) && value.every(isFiniteNumber)
+}
+
 function isRunCreated(value: unknown): value is components['schemas']['RunCreatedResponse'] {
   return isRecord(value) && typeof value.job_id === 'string' && isJobStatusValue(value.status) && typeof value.digest === 'string' && isCostEstimate(value.cost_estimate)
 }
@@ -745,10 +1063,15 @@ function isSweepCreated(value: unknown): value is components['schemas']['SweepCr
 function isJobStatus(value: unknown): value is JobStatus {
   return isRecord(value)
     && typeof value.job_id === 'string'
+    && typeof value.kind === 'string'
     && isJobStatusValue(value.status)
     && isRecord(value.progress)
-    && typeof value.progress.done === 'number'
-    && typeof value.progress.total === 'number'
+    && isFiniteNonNegativeInteger(value.progress.done)
+    && isPositiveInteger(value.progress.total)
+    && isFiniteNumber(value.elapsed_s)
+    && isRecord(value.timestamps)
+    && typeof value.timestamps.created_at === 'string'
+    && typeof value.timestamps.updated_at === 'string'
 }
 
 function isCancellationResponse(value: unknown): value is CancellationResponse {

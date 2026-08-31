@@ -11,8 +11,8 @@ import {
   type ScenarioInspection,
 } from '@/api/client'
 import { queryClient } from '@/app/queryClient'
-import { ApiErrorSummary, Button, Dialog, LoadingBlock, ValidationSummary } from '@/components/ui'
-import type { CurveRecipeId } from '@/features/curves/recipes'
+import { ApiErrorSummary, Button, Dialog, InfoTip, LoadingBlock, ValidationSummary } from '@/components/panel'
+import type { AnalysisMode } from '@/features/curves/CurvesView'
 import {
   curveToJson,
   runToJson,
@@ -44,7 +44,7 @@ export function ExperimentWorkspace({
   isValidating: boolean
   validationIssues: ApiValidationIssue[]
   sections: CatalogSection[]
-  onOpenAnalysis: (recipeId?: CurveRecipeId, baseRunId?: string) => void
+  onOpenAnalysis: (mode?: AnalysisMode, baseRunId?: string) => void
   apiOffline?: boolean
 }) {
   const scenario = useDesignerStore((state) => state.scenario)
@@ -52,6 +52,7 @@ export function ExperimentWorkspace({
   const sourceExperimentId = useDesignerStore((state) => state.sourceExperimentId)
   const editedFields = useDesignerStore((state) => state.editedFields)
   const runs = useDesignerStore((state) => state.runs)
+  const activeRun = useDesignerStore((state) => state.activeRun)
   const curves = useDesignerStore((state) => state.curves)
   const activeMediumId = useDesignerStore((state) => state.activeMediumId)
   const hasUnsavedChanges = useDesignerStore((state) => state.hasUnsavedChanges)
@@ -97,7 +98,7 @@ export function ExperimentWorkspace({
   })
   const requestMedium = (mediumId: MediumId) => {
     if (mediumId === activeMediumId) return
-    if (hasUnsavedChanges) {
+    if (editedFields.length > 0 || (sourceExperimentId !== null && hasUnsavedChanges)) {
       setPendingMedium(mediumId)
       return
     }
@@ -131,32 +132,34 @@ export function ExperimentWorkspace({
         isValidating={isValidating}
         onDuplicate={duplicateWorkspace}
         onExport={() => downloadJson(`${safeFileName(experimentName)}.qkd.json`, writePayload())}
-        onSave={() => save.mutate()}
         onWorkflowSelect={onWorkflowSelect}
-        saving={save.isPending}
         unsavedChanges={hasUnsavedChanges}
         validationIssues={validationIssues}
         workflowStates={workflowStates}
       />
-      <div className="sticky bottom-3 z-20 mx-4 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-panel border border-cyan/25 bg-surface/95 px-4 py-2.5 shadow-lifted backdrop-blur-xl sm:mx-6">
-        <span className="flex items-center gap-2 text-xs">
-          <span
-            aria-hidden="true"
-            className={`h-1.5 w-1.5 rounded-full ${hasUnsavedChanges || dirty ? 'bg-warning' : 'bg-success'}`}
-          />
-          <span className={hasUnsavedChanges || dirty ? 'text-warning' : 'text-slate-400'}>
-            {hasUnsavedChanges
-              ? 'Cambios pendientes de guardar'
-              : dirty
-                ? 'El borrador ya no coincide con el último run'
-                : 'Listo para ejecutar'}
-          </span>
-        </span>
-        <div className="flex flex-wrap gap-2">
-          <Button disabled={!experimentName.trim()} loading={save.isPending} onClick={() => save.mutate()} size="sm" tone="success" type="button">
+      {/* A compact floating pill rather than a full-width bar: the header
+          already carries the status line, so this only needs to hold the two
+          actions and stay reachable while scrolling. */}
+      <div className="pointer-events-none sticky bottom-4 z-20 mx-4 mt-3 flex justify-end sm:mx-6">
+        <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-border bg-surface/90 p-1.5 shadow-lifted backdrop-blur-xl">
+          <Button
+            disabled={!experimentName.trim()}
+            loading={save.isPending}
+            onClick={() => save.mutate()}
+            size="sm"
+            title={sourceExperimentId ? 'Actualiza el experimento guardado' : 'Guarda este experimento en la biblioteca'}
+            tone="success"
+            type="button"
+          >
             <Save aria-hidden="true" size={14} /> Guardar
           </Button>
-          <Button disabled={offline} onClick={() => window.dispatchEvent(new Event('qkd:request-run'))} size="sm" tone="primary" type="button">
+          <Button
+            disabled={offline || Boolean(activeRun && ['queued', 'running', 'cancellation_requested'].includes(activeRun.status?.status ?? 'queued'))}
+            onClick={() => window.dispatchEvent(new Event('qkd:request-run'))}
+            size="sm"
+            tone="primary"
+            type="button"
+          >
             <Play aria-hidden="true" size={14} /> Ejecutar
           </Button>
         </div>
@@ -207,10 +210,10 @@ export function ExperimentWorkspace({
             <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-control border transition-colors ${expertMode ? 'border-cyan/40 bg-cyan/10 text-cyan' : 'border-border bg-background/60 text-slate-500'}`}>
               <Wrench aria-hidden="true" size={16} />
             </span>
-            <div>
-              <p className="text-sm font-medium text-white">Inspector técnico</p>
-              <p className="mt-0.5 text-xs text-slate-400">Abre todos los controles del catálogo sin perder el cockpit.</p>
-            </div>
+            <p className="flex items-center gap-1 text-sm font-medium text-white">
+              Inspector técnico
+              <InfoTip label="Inspector técnico" text="Abre todos los controles del catálogo sin perder el cockpit." />
+            </p>
           </div>
           <Button aria-pressed={expertMode} onClick={() => setExpertMode((value) => !value)} size="sm" tone={expertMode ? 'primary' : 'neutral'} type="button">
             {expertMode ? 'Cerrar modo experto' : 'Abrir modo experto'}

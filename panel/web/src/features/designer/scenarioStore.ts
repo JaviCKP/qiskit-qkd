@@ -2,6 +2,9 @@ import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 
 import type {
+  AdaptiveEveRunConfig,
+  AdaptiveEveStudyProgressPlan,
+  AdaptiveEveStudyRequest,
   AxisRequest,
   CostEstimate,
   Experiment,
@@ -23,6 +26,13 @@ import {
   resultStorage,
 } from '@/lib/resultStorage'
 
+export type ExecutionMode = 'standard' | 'adaptive_eve' | 'adaptive_eve_study'
+
+export type AdaptiveEveStudySnapshotConfig = Omit<
+  AdaptiveEveStudyRequest,
+  'scenario' | 'label' | 'warm_start_policy'
+>
+
 export type RunSnapshot = {
   jobId: string
   label: string
@@ -34,6 +44,10 @@ export type RunSnapshot = {
   status: JobStatus
   result: JsonObject
   costEstimate: CostEstimate
+  executionMode?: ExecutionMode
+  adaptiveEve?: AdaptiveEveRunConfig | null
+  adaptiveEveStudy?: AdaptiveEveStudySnapshotConfig | null
+  studyProgressPlan?: AdaptiveEveStudyProgressPlan | null
 }
 
 export type CurveSnapshot = {
@@ -58,6 +72,10 @@ export type ActiveRun = {
   startedAt: string
   costEstimate: CostEstimate
   status: JobStatus | null
+  executionMode?: ExecutionMode
+  adaptiveEve?: AdaptiveEveRunConfig | null
+  adaptiveEveStudy?: AdaptiveEveStudySnapshotConfig | null
+  studyProgressPlan?: AdaptiveEveStudyProgressPlan | null
 }
 
 export type ActiveSweep = {
@@ -156,7 +174,7 @@ export const useDesignerStore = create<DesignerState>()(persist((set) => ({
         ? 'Experimento personalizado'
         : `Experimento · ${mediumDefinitions[mediumId].shortLabel}`,
       sourceExperimentId: null,
-      hasUnsavedChanges: true,
+      hasUnsavedChanges: false,
       editedFields: [],
     }),
   setExperimentName: (experimentName) => set((state) => ({
@@ -290,6 +308,20 @@ function runFromJson(value: JsonObject): RunSnapshot | null {
   }
   return {
     ...cloneJson(value),
+    executionMode: value.executionMode === 'adaptive_eve_study'
+      ? 'adaptive_eve_study'
+      : value.executionMode === 'adaptive_eve'
+        ? 'adaptive_eve'
+        : 'standard',
+    adaptiveEve: value.adaptiveEve && typeof value.adaptiveEve === 'object'
+      ? cloneJson(value.adaptiveEve) as unknown as AdaptiveEveRunConfig
+      : null,
+    adaptiveEveStudy: value.adaptiveEveStudy && typeof value.adaptiveEveStudy === 'object'
+      ? cloneJson(value.adaptiveEveStudy) as unknown as AdaptiveEveStudySnapshotConfig
+      : null,
+    studyProgressPlan: value.studyProgressPlan && typeof value.studyProgressPlan === 'object'
+      ? cloneJson(value.studyProgressPlan) as unknown as AdaptiveEveStudyProgressPlan
+      : null,
     result: value.result && typeof value.result === 'object' ? cloneJson(value.result) : {},
   } as unknown as RunSnapshot
 }

@@ -19,4 +19,14 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    // shadcn generates these primitives and re-emits them on every `add`, so
+    // they keep the upstream shape: a component plus its cva variants in one
+    // file. Reformatting them to satisfy the fast-refresh rule would be undone
+    // by the next generation.
+    files: ['src/components/ui/**/*.{ts,tsx}'],
+    rules: {
+      'react-refresh/only-export-components': 'off',
+    },
+  },
 ])

@@ -94,3 +94,36 @@ test('falls back to a compact metadata write when localStorage quota is exhauste
   expect(calls[1]).toContain('job-1')
   expect(getResultStorageDiagnostic()).toMatchObject({ kind: 'quota', key: 'workspace' })
 })
+
+test('retains adaptive study configuration and progress metadata while dropping its policy payload', () => {
+  const state = {
+    runs: [{
+      jobId: 'study-1',
+      executionMode: 'adaptive_eve_study',
+      adaptiveEveStudy: {
+        experiment_seed: 41,
+        training: { episodes: 2, blocks_per_episode: 2 },
+        evaluation: { episodes: 2, blocks_per_episode: 2 },
+      },
+      studyProgressPlan: { unit: 'bb84_block', total: 16, phases: [] },
+      result: { policy: { q_table: { state: { no_attack: 0.2 } } } },
+      status: { status: 'done', result: { policy: { q_table: { state: { no_attack: 0.2 } } } } },
+    }],
+    activeRun: null,
+    activeSweep: null,
+  }
+
+  const compacted = compactWorkspaceState(state, true)
+  const encoded = JSON.stringify(compacted)
+
+  expect(compacted).toMatchObject({
+    runs: [{
+      jobId: 'study-1',
+      executionMode: 'adaptive_eve_study',
+      adaptiveEveStudy: { experiment_seed: 41 },
+      studyProgressPlan: { unit: 'bb84_block', total: 16 },
+      status: { status: 'done' },
+    }],
+  })
+  expect(encoded).not.toContain('q_table')
+})

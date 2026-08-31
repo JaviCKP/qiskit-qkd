@@ -28,6 +28,7 @@ from .errors import (
 from .jobs import JobCapacityError, JobManager, JobManagerShutdownError
 from .limits import DEFAULT_OPERATIONAL_LIMITS, OperationalLimits
 from .routes import (
+    adaptive_eve_studies,
     characterize,
     dynamics,
     experiments,
@@ -141,6 +142,7 @@ def create_app(
 
     app.include_router(scenarios.router)
     app.include_router(runs.router)
+    app.include_router(adaptive_eve_studies.router)
     app.include_router(sweeps.router)
     app.include_router(characterize.router)
     app.include_router(dynamics.router)

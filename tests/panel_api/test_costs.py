@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import replace
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from panel.api.app import create_app
@@ -102,6 +103,24 @@ def test_full_event_log_is_rejected_before_a_large_run_is_submitted(
 
     assert response.status_code == 422
     assert response.json()["errors"][0]["code"] == "FULL_EVENT_LOG_LIMIT_EXCEEDED"
+
+
+def test_default_full_event_log_limit_accepts_quarter_million_events(
+    tmp_path: Path,
+) -> None:
+    response = _client(tmp_path).post(
+        "/api/runs/estimate",
+        json={
+            "scenario": _scenario(
+                pulses=247_904,
+                store_full_event_log=True,
+            ),
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["estimated_stored_events"] == 247_904
+    assert DEFAULT_OPERATIONAL_LIMITS.max_full_event_log_events is None
 
 
 def test_event_sample_and_configuration_lists_are_bounded(tmp_path: Path) -> None:
@@ -217,6 +236,34 @@ def test_sweep_accepts_the_exact_cost_boundary_and_returns_estimate(
     assert estimate["pulses_per_evaluation"] == 30
     assert estimate["total_pulse_events"] == 100
     assert estimate["estimated_max_circuits"] == 100
+
+
+def test_default_limits_accept_a_250_million_pulse_full_log_sweep(
+    tmp_path: Path,
+) -> None:
+    response = _client(tmp_path).post(
+        "/api/sweeps/estimate",
+        json={
+            "scenario": _scenario(
+                pulses=1_000_000,
+                store_full_event_log=True,
+            ),
+            "axis": {
+                "target": "detector.efficiency",
+                "values": {"start": 0.0, "stop": 1.0, "steps": 250},
+            },
+        },
+    )
+
+    assert response.status_code == 200
+    estimate = response.json()
+    assert estimate["total_pulse_events"] == 250_000_000
+    assert estimate["estimated_max_shots"] == 250_000_000
+    assert estimate["estimated_stored_events"] == 250_000_000
+    assert DEFAULT_OPERATIONAL_LIMITS.max_run_pulses is None
+    assert DEFAULT_OPERATIONAL_LIMITS.max_total_pulse_events is None
+    assert DEFAULT_OPERATIONAL_LIMITS.max_estimated_quantum_shots is None
+    assert DEFAULT_OPERATIONAL_LIMITS.max_full_event_log_events is None
 
 
 def test_maximum_sweep_compact_payload_fits_operational_storage_limits(
@@ -335,3 +382,24 @@ def test_non_finite_known_numbers_have_a_stable_422_shape(tmp_path: Path) -> Non
     issue = response.json()["errors"][0]
     assert issue["loc"] == "clock_rate_hz"
     assert "finite" in issue["msg"].lower()
+
+
+def test_adaptive_limits_preserve_legacy_positional_field_order() -> None:
+    limits = OperationalLimits(10, 20)
+
+    assert limits.max_run_pulses == 10
+    assert limits.max_axis_points == 20
+    assert limits.max_adaptive_eve_blocks == 128
+
+
+@pytest.mark.parametrize("value", [0, -1, True])
+def test_optional_resource_limits_still_reject_invalid_enabled_values(
+    value: int,
+) -> None:
+    with pytest.raises(ValueError, match="max_total_pulse_events"):
+        replace(DEFAULT_OPERATIONAL_LIMITS, max_total_pulse_events=value)
+
+
+def test_structural_limits_cannot_be_disabled() -> None:
+    with pytest.raises(ValueError, match="max_axis_points"):
+        replace(DEFAULT_OPERATIONAL_LIMITS, max_axis_points=None)

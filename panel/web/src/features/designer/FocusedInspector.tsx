@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
-import { ChevronDown, Search } from 'lucide-react'
+import { Search } from 'lucide-react'
 
 import type { ApiValidationIssue, CatalogField, CatalogSection, ScenarioPayload } from '@/api/client'
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { TemporalPatternBuilder } from '@/features/dynamics/TemporalPatternBuilder'
 import type { MediumId } from '@/features/lab/mediums'
 import { readTarget } from '@/features/shared/scenarioPaths'
@@ -120,7 +121,7 @@ export function FocusedInspector({
               <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={15} />
               <span className="sr-only">Buscar parámetro</span>
               <input
-                className="h-9 w-full rounded-control border border-border bg-background pl-9 pr-3 text-sm text-white focus:border-cyan"
+                className="h-9 w-full rounded-control border border-border bg-background pl-9 pr-3 text-sm text-white outline-none transition-[color,border-color,box-shadow] hover:border-border-strong focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25"
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Buscar parámetro"
                 value={search}
@@ -136,36 +137,50 @@ export function FocusedInspector({
         {visibleSections.length === 0 ? (
           <p className="p-5 text-sm text-slate-400">No hay parámetros que coincidan con la búsqueda.</p>
         ) : null}
-        {visibleSections.map(({ section, fields }, sectionIndex) => (
-          <details className="group" key={section.key} open={mode === 'basic' || sectionIndex < 3}>
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 hover:bg-white/[0.025] sm:px-5">
+        {/* Re-keyed on the mode and on whether a search is active so those two
+            transitions re-apply the default open set, which is what the
+            previous `<details open={…}>` did on every such render. */}
+        <Accordion
+          className="rounded-none border-0"
+          defaultValue={visibleSections
+            .filter((_, sectionIndex) => mode === 'basic' || sectionIndex < 3)
+            .map(({ section }) => section.key)}
+          key={`${mode}|${search.trim() !== ''}`}
+          type="multiple"
+        >
+        {visibleSections.map(({ section, fields }) => (
+          <AccordionItem className="border-none" key={section.key} value={section.key}>
+            <AccordionTrigger className="gap-3 px-4 py-3 hover:bg-white/[0.025] hover:no-underline sm:px-5">
               <div>
                 <h3 className="text-sm font-semibold text-white">{section.label_es}</h3>
                 <p className="mt-0.5 text-xs text-slate-500">{sectionDescription(section.key)}</p>
               </div>
-              <div className="flex items-center gap-2 text-xs text-slate-500">
-                <span>{fields.length}</span>
-                <ChevronDown aria-hidden="true" className="transition-transform group-open:rotate-180" size={15} />
+              <span className="ml-auto self-center text-xs text-slate-500">{fields.length}</span>
+            </AccordionTrigger>
+            <AccordionContent className="px-0 pb-0">
+              <div className="grid grid-cols-1 gap-px border-t border-border bg-border lg:grid-cols-2">
+                {fields.map((field) => (
+                  <InspectorField
+                    edited={editedFields.includes(field.key)}
+                    error={fieldError(errors, field.key)}
+                    field={field}
+                    key={field.key}
+                    mode={mode}
+                    onChange={onChange}
+                    value={readTarget(scenario, field.key) ?? field.default}
+                  />
+                ))}
+                {fields.length % 2 === 1 ? <div aria-hidden="true" className="hidden bg-surface lg:block" /> : null}
               </div>
-            </summary>
-            <div className="grid grid-cols-1 gap-px border-t border-border bg-border lg:grid-cols-2">
-              {fields.map((field) => (
-                <InspectorField
-                  edited={editedFields.includes(field.key)}
-                  error={fieldError(errors, field.key)}
-                  field={field}
-                  key={field.key}
-                  mode={mode}
-                  onChange={onChange}
-                  value={readTarget(scenario, field.key) ?? field.default}
-                />
-              ))}
-              {fields.length % 2 === 1 ? <div aria-hidden="true" className="hidden bg-surface lg:block" /> : null}
-            </div>
-          </details>
+            </AccordionContent>
+          </AccordionItem>
         ))}
+        </Accordion>
+        {/* The builder is chrome-free so it can drop straight into the channel
+            sheet, which titles it; here it needs its own heading. */}
         {mode === 'advanced' ? (
-          <div className="p-4 sm:p-5">
+          <div className="border-t border-border p-4 sm:p-5">
+            <h3 className="mb-3 text-sm font-semibold text-white">Variación temporal</h3>
             <TemporalPatternBuilder onChange={onChange} scenario={scenario} />
           </div>
         ) : null}

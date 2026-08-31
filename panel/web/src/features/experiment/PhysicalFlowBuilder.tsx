@@ -9,7 +9,8 @@ import type {
 } from '@/api/client'
 import { FieldControl } from '@/features/designer/fieldControls'
 import { visibleFieldsForMedium } from '@/features/designer/fieldVisibility'
-import { Drawer, InfoTip } from '@/components/ui'
+import { Badge, Drawer, InfoTip } from '@/components/panel'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { TemporalPatternBuilder } from '@/features/dynamics/TemporalPatternBuilder'
 import { mediumDefinitions, mediumOptions, type MediumId } from '@/features/lab/mediums'
 import { readTarget } from '@/features/shared/scenarioPaths'
@@ -156,6 +157,14 @@ export function PhysicalFlowBuilder({
       }
       return
     }
+    if (target === 'source.kind' && value === 'weak_coherent') {
+      onChange(target, value)
+      onChange('source.decoy_intensities', [])
+      if (scenario.source.mean_photon_number == null) {
+        onChange('source.mean_photon_number', 0.5)
+      }
+      return
+    }
     onChange(target, value)
   }
   const advancedFieldsFor = (block: FlowBlock) => {
@@ -183,11 +192,14 @@ export function PhysicalFlowBuilder({
           <h2 className="mt-1 text-xl font-semibold tracking-tight text-white" id="physical-flow-title">
             Emisor <span className="text-slate-600">→</span> canal <span className="text-slate-600">→</span> receptor
           </h2>
-          <p className="mt-1 text-sm text-slate-400">Sólo aparecen los controles que tienen efecto en el escenario elegido.</p>
         </div>
-        <p className="shrink-0 rounded-full border border-border bg-surface px-3 py-1.5 text-xs text-slate-400">
-          <span className="font-mono font-medium text-slate-200">{visibleFields.length}</span> parámetros compatibles
-        </p>
+        <Badge className="h-7 shrink-0 gap-1.5 px-3 font-normal text-slate-400" variant="outline">
+          <span className="font-mono font-medium text-slate-200">{visibleFields.length}</span> parámetros con efecto
+          <InfoTip
+            label="Parámetros con efecto"
+            text="Sólo se muestran los controles que cambian el resultado del escenario elegido; el resto queda oculto para no inducir a error."
+          />
+        </Badge>
       </div>
 
       <div className="grid min-w-0 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_28px_minmax(0,1.12fr)_28px_minmax(0,1fr)]">
@@ -201,10 +213,10 @@ export function PhysicalFlowBuilder({
                   <ArrowRight size={19} />
                 </div>
               ) : null}
-              <article className="min-w-0 rounded-panel border border-border bg-surface shadow-panel transition-shadow hover:shadow-lifted">
-                <div className={`bg-gradient-to-br ${block.accent} border-b border-border px-4 py-4 sm:px-5`}>
+              <Card className="min-w-0 gap-0 rounded-panel py-0 shadow-panel ring-border transition-shadow hover:shadow-lifted">
+                <CardHeader className={`bg-gradient-to-br ${block.accent} gap-0 border-b border-border px-4 py-4 sm:px-5`}>
                   <div className="flex items-start justify-between gap-3">
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-2xs font-semibold uppercase tracking-eyebrow opacity-90">{block.eyebrow}</p>
                       <h3 className="mt-1 text-lg font-semibold tracking-tight text-white">{block.title}</h3>
                       <p className="mt-1 text-sm text-slate-400">{block.description}</p>
@@ -213,9 +225,9 @@ export function PhysicalFlowBuilder({
                       <block.Icon aria-hidden="true" size={19} />
                     </div>
                   </div>
-                </div>
+                </CardHeader>
 
-                <div className="space-y-4 p-4 sm:p-5">
+                <CardContent className="space-y-4 px-4 py-4 sm:px-5 sm:py-5">
                   {block.id === 'channel' ? (
                     <label className="block">
                       <span className="flex items-center gap-1 text-xs font-medium text-slate-300">
@@ -224,7 +236,7 @@ export function PhysicalFlowBuilder({
                       </span>
                       <select
                         aria-label="Medio físico"
-                        className="mt-1.5 h-10 w-full rounded-control border border-border bg-background px-3 text-sm text-white transition-colors hover:border-border-strong focus:border-cyan"
+                        className={`mt-1.5 h-10 w-full ${selectClass}`}
                         onChange={(event) => onSelectMedium(event.target.value as MediumId)}
                         value={mediumId}
                       >
@@ -252,36 +264,24 @@ export function PhysicalFlowBuilder({
                   ) : null}
 
                   {advancedFields.length ? (
-                    <div className="flex items-center gap-2 border-t border-border pt-3">
-                      <button
-                        aria-haspopup="dialog"
-                        className="group/adv flex min-w-0 flex-1 items-center justify-between gap-3 rounded-control px-2 py-1.5 -mx-2 text-left text-sm font-medium text-slate-300 transition-colors hover:bg-white/[0.04] hover:text-white"
-                        onClick={() => setOpenPanel(block.id)}
-                        type="button"
-                      >
-                        <span className="flex items-center gap-2"><SlidersHorizontal aria-hidden="true" size={15} /> Más ajustes de {block.title.toLowerCase()}</span>
-                        <span className="rounded-full bg-raised px-2 py-0.5 font-mono text-2xs text-slate-400 transition-colors group-hover/adv:bg-overlay group-hover/adv:text-slate-200">
-                          {advancedFields.length}
-                        </span>
-                      </button>
-                      <InfoTip label={`Más ajustes de ${block.title.toLowerCase()}`} text={advancedHelp(block.id)} />
-                    </div>
+                    <SettingsLauncher
+                      count={advancedFields.length}
+                      help={advancedHelp(block.id)}
+                      icon={<SlidersHorizontal aria-hidden="true" size={15} />}
+                      label={`Más ajustes de ${block.title.toLowerCase()}`}
+                      onOpen={() => setOpenPanel(block.id)}
+                    />
                   ) : null}
                   {block.id === 'channel' ? (
-                    <div className="flex items-center gap-2 border-t border-border pt-3">
-                      <button
-                        aria-haspopup="dialog"
-                        className="flex min-w-0 flex-1 items-center gap-2 rounded-control px-2 py-1.5 -mx-2 text-left text-sm font-medium text-slate-300 transition-colors hover:bg-white/[0.04] hover:text-white"
-                        onClick={() => setOpenPanel('temporal')}
-                        type="button"
-                      >
-                        <Clock3 aria-hidden="true" size={15} /> Variación temporal
-                      </button>
-                      <InfoTip label="Variación temporal" text={fieldHelp('dynamic.parameter_schedules')} />
-                    </div>
+                    <SettingsLauncher
+                      help={fieldHelp('dynamic.parameter_schedules')}
+                      icon={<Clock3 aria-hidden="true" size={15} />}
+                      label="Variación temporal"
+                      onOpen={() => setOpenPanel('temporal')}
+                    />
                   ) : null}
-                </div>
-              </article>
+                </CardContent>
+              </Card>
             </div>
           )
         })}
@@ -335,6 +335,47 @@ function SettingsDrawer({
   )
 }
 
+/** Shared shadcn-flavoured shell for the native selects the panel still uses. */
+const selectClass =
+  'rounded-control border border-border bg-background px-3 text-sm text-white outline-none transition-[color,border-color,box-shadow] hover:border-border-strong focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25'
+
+/** Footer row that opens one of the card's advanced-settings sheets. */
+function SettingsLauncher({
+  label,
+  help,
+  icon,
+  count,
+  onOpen,
+}: {
+  label: string
+  help: string
+  icon: ReactNode
+  count?: number
+  onOpen: () => void
+}) {
+  return (
+    <div className="flex items-center gap-2 border-t border-border pt-3">
+      <button
+        aria-haspopup="dialog"
+        className="group/launcher -mx-2 flex min-w-0 flex-1 items-center justify-between gap-3 rounded-control px-2 py-1.5 text-left text-sm font-medium text-slate-300 outline-none transition-colors hover:bg-white/[0.04] hover:text-white focus-visible:ring-3 focus-visible:ring-ring/25"
+        onClick={onOpen}
+        type="button"
+      >
+        <span className="flex min-w-0 items-center gap-2">{icon} <span className="truncate">{label}</span></span>
+        {count === undefined ? null : (
+          <Badge
+            className="shrink-0 font-mono text-slate-400 transition-colors group-hover/launcher:bg-overlay group-hover/launcher:text-slate-200"
+            variant="secondary"
+          >
+            {count}
+          </Badge>
+        )}
+      </button>
+      <InfoTip label={label} text={help} />
+    </div>
+  )
+}
+
 function CompactField({
   field,
   scenario,
@@ -349,25 +390,27 @@ function CompactField({
   onChange: (target: string, value: unknown) => void
 }) {
   const controlId = `flow-${field.key.replaceAll('.', '-')}`
+  const label = friendlyLabel(field)
   const value = readTarget(scenario, field.key) ?? field.default
   const friendlyOptions = friendlySelectOptions(field.key, scenario)
+  const errorId = error ? `${controlId}-error` : undefined
   return (
     <div className="min-w-0">
       <div className="flex items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-1">
-          <label className="text-xs font-medium text-slate-300" htmlFor={controlId}>{friendlyLabel(field)}</label>
-          <InfoTip label={friendlyLabel(field)} text={fieldHelp(field.key)} />
+          <label className="truncate text-xs font-medium text-slate-300" htmlFor={controlId}>{label}</label>
+          <InfoTip label={label} text={fieldHelp(field.key)} />
         </span>
         {edited ? (
-          <span className="shrink-0 rounded-full bg-cyan/10 px-1.5 py-0.5 text-2xs font-medium uppercase tracking-[0.08em] text-cyan">
+          <Badge className="shrink-0 border-cyan/40 bg-cyan/10 text-2xs uppercase tracking-[0.08em] text-cyan" variant="outline">
             editado
-          </span>
+          </Badge>
         ) : null}
       </div>
-      <div className="mt-1.5 flex min-w-0 items-start gap-2">
+      <div aria-describedby={errorId} className="mt-1.5 flex min-w-0 items-start gap-2">
         {friendlyOptions ? (
           <select
-            className="h-9 min-w-0 flex-1 rounded-control border border-border bg-background px-3 text-sm text-white transition-colors hover:border-border-strong focus:border-cyan"
+            className={`h-9 min-w-0 flex-1 ${selectClass}`}
             id={controlId}
             onChange={(event) => onChange(field.key, event.target.value)}
             value={String(value ?? '')}
@@ -377,9 +420,11 @@ function CompactField({
         ) : (
           <FieldControl field={field} id={controlId} onChange={onChange} value={value} />
         )}
-        {field.unit ? <span className="mt-2 max-w-16 shrink-0 font-mono text-xs text-slate-500">{field.unit}</span> : null}
+        {field.unit ? (
+          <span className="mt-2 max-w-16 shrink-0 truncate font-mono text-xs text-slate-500" title={field.unit}>{field.unit}</span>
+        ) : null}
       </div>
-      {error ? <p className="mt-1.5 text-xs text-danger">{error}</p> : null}
+      {error ? <p className="mt-1.5 text-xs text-danger" id={errorId}>{error}</p> : null}
     </div>
   )
 }
@@ -457,7 +502,7 @@ function friendlyLabel(field: CatalogField): string {
     'protocol.name': 'Protocolo',
     'source.kind': 'Tipo de fuente',
     'source.emission_probability': 'Probabilidad de emisión',
-    'source.mean_photon_number': 'Fotones medios por pulso',
+    'source.mean_photon_number': 'Fotones medios por pulso (μ)',
     'source.preparation_error_probability': 'Error de preparación',
     'source.decoy_intensities': 'Intensidades de señal y decoy',
     'protocol.basis_choices': 'Bases de medida',
@@ -479,15 +524,15 @@ function friendlyLabel(field: CatalogField): string {
     'channel.phase_damping_probability': 'Pérdida de coherencia de fase',
     'channel.polarization_rotation_y_rad': 'Rotación de polarización Y',
     'channel.polarization_rotation_z_rad': 'Rotación de polarización Z',
-    'channel.pmd_coefficient_ps_sqrt_km': 'Dispersión por modo de polarización',
+    'channel.pmd_coefficient_ps_sqrt_km': 'Dispersión por polarización (PMD)',
     'channel.chromatic_dispersion_ps_nm_km': 'Dispersión cromática',
     'channel.source_spectral_width_nm': 'Ancho espectral de la fuente',
-    'channel.polarization_dependent_loss_db': 'Pérdida según polarización',
-    'channel.pdl_axis_basis': 'Base de la pérdida por polarización',
-    'channel.pdl_axis_bit': 'Estado afectado por la pérdida',
+    'channel.polarization_dependent_loss_db': 'Pérdida por polarización (PDL)',
+    'channel.pdl_axis_basis': 'Base de la PDL',
+    'channel.pdl_axis_bit': 'Estado afectado por la PDL',
     'channel.classical_channel_power_mw': 'Potencia del canal clásico',
-    'channel.raman_coefficient_hz_mw_km': 'Coeficiente de ruido Raman',
-    'channel.raman_filter_isolation_db': 'Aislamiento del filtro Raman',
+    'channel.raman_coefficient_hz_mw_km': 'Ruido Raman',
+    'channel.raman_filter_isolation_db': 'Filtro Raman',
     'detector.kind': 'Tipo de detector',
     'detector.efficiency': 'Eficiencia de detección',
     'detector.dark_count_rate_hz': 'Ruido oscuro',
@@ -505,7 +550,7 @@ function friendlyLabel(field: CatalogField): string {
     'post_processing.qber_abort_threshold': 'Umbral de aborto QBER',
     'post_processing.qber_sample_fraction': 'Muestra para estimar QBER',
     'post_processing.error_correction_efficiency': 'Eficiencia de corrección',
-    'post_processing.reconciliation_block_size': 'Tamaño de bloque de reconciliación',
+    'post_processing.reconciliation_block_size': 'Bloque de reconciliación',
     'post_processing.privacy_amplification_enabled': 'Amplificación de privacidad',
     'post_processing.decoy_security_estimation_enabled': 'Estimación de seguridad decoy',
     'post_processing.decoy_security_method': 'Método de estimación decoy',
@@ -542,18 +587,22 @@ function SourceEmissionGuide({ scenario, onOpenSettings }: { scenario: ScenarioP
   return (
     <div className="rounded-control border border-violet/25 bg-violet/[0.06] p-3 text-xs">
       <div className="flex items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <p className="font-medium text-violet">La emisión se controla con intensidades μ</p>
           <p className="mt-1 leading-5 text-slate-400">
             {isDecoy
               ? `Esta fuente elige entre ${intensities.length} intensidades de señal/decoy; por eso la probabilidad de emisión ideal no se aplica.`
-              : 'En una fuente coherente, μ determina la estadística de fotones; la probabilidad de emisión ideal no se aplica.'}
+              : 'Ajusta μ arriba: fija la estadística de fotones, por eso la probabilidad de emisión ideal no se aplica.'}
           </p>
         </div>
         <InfoTip label="Control de emisión coherente" text={fieldHelp(isDecoy ? 'source.decoy_intensities' : 'source.mean_photon_number')} />
       </div>
       {isDecoy ? (
-        <button className="mt-2 font-medium text-violet transition-colors hover:text-white" onClick={onOpenSettings} type="button">
+        <button
+          className="mt-2 rounded-control font-medium text-violet outline-none transition-colors hover:text-white focus-visible:ring-3 focus-visible:ring-ring/25"
+          onClick={onOpenSettings}
+          type="button"
+        >
           Editar intensidades y probabilidades →
         </button>
       ) : null}

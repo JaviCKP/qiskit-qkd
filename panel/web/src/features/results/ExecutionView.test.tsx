@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test, vi } from 'vitest'
 
 import type { JobStatus, JsonObject } from '@/api/client'
@@ -111,7 +112,8 @@ test('labels E91 as an observed CHSH diagnostic with sample and limited conclusi
   expect(screen.getByText(/sin prueba de significación estadística/)).toBeTruthy()
 })
 
-test('explores and downloads the retained event sample', () => {
+test('explores and downloads the retained event sample', async () => {
+  const user = userEvent.setup({ delay: null })
   const createObjectURL = vi.fn(() => 'blob:qkd-events')
   Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: createObjectURL })
   Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() })
@@ -130,14 +132,15 @@ test('explores and downloads the retained event sample', () => {
 
   render(<ResultDetails latestRun={latestRun} previousRun={null} />)
 
-  fireEvent.click(screen.getByRole('tab', { name: 'Eventos' }))
+  await user.click(screen.getByRole('tab', { name: 'Eventos' }))
   expect(screen.getByText('1 eventos conservados')).toBeTruthy()
   expect(screen.getByText('Este run guardó el registro completo.')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: /CSV/ }))
   expect(createObjectURL).toHaveBeenCalledTimes(1)
 })
 
-test('explains a failed reconciliation and renders classical and provenance data without raw JSON', () => {
+test('explains a failed reconciliation and renders classical and provenance data without raw JSON', async () => {
+  const user = userEvent.setup({ delay: null })
   const latestRun = snapshot(
     {
       data_status: 'available',
@@ -189,19 +192,20 @@ test('explains a failed reconciliation and renders classical and provenance data
   expect(screen.getByText(/Había 11 diferencias; se aplicó una corrección en 9 bloques/)).toBeTruthy()
   expect(screen.getByText(/quedaron 2 bits distintos en 1 bloque ambiguo/)).toBeTruthy()
 
-  fireEvent.click(screen.getByRole('tab', { name: 'Clásico' }))
+  await user.click(screen.getByRole('tab', { name: 'Clásico' }))
   expect(screen.getByRole('heading', { name: 'Reconciliación de Alice y Bob' })).toBeTruthy()
   expect(screen.getByText('2 discrepancias residuales')).toBeTruthy()
   expect(screen.queryByText(/"residual_mismatches"/)).toBeNull()
 
-  fireEvent.click(screen.getByRole('tab', { name: 'Procedencia' }))
+  await user.click(screen.getByRole('tab', { name: 'Procedencia' }))
   expect(screen.getByText('Motor de simulación')).toBeTruthy()
   expect(screen.getByText('SamplerV2')).toBeTruthy()
   expect(screen.getByText(/Procedencia importada sin verificar/)).toBeTruthy()
   expect(screen.queryByText(/"backend"/)).toBeNull()
 })
 
-test('renders the decoy breakdown as a readable security summary and table', () => {
+test('renders the decoy breakdown as a readable security summary and table', async () => {
+  const user = userEvent.setup({ delay: null })
   const latestRun = snapshot(
     {
       data_status: 'available',
@@ -220,7 +224,7 @@ test('renders the decoy breakdown as a readable security summary and table', () 
   )
 
   render(<ResultDetails latestRun={latestRun} previousRun={null} />)
-  fireEvent.click(screen.getByRole('tab', { name: 'Decoy' }))
+  await user.click(screen.getByRole('tab', { name: 'Decoy' }))
 
   expect(screen.getByRole('heading', { name: 'Estimación con estados decoy' })).toBeTruthy()
   expect(screen.getByText('Tasa decoy estimada')).toBeTruthy()

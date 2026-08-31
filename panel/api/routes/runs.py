@@ -5,7 +5,8 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
 
-from panel.api.costs import estimate_run_cost
+from panel.api.costs import estimate_adaptive_run_cost, estimate_run_cost
+from panel.api.errors import ApiValidationError
 from panel.api.models import (
     CancellationResponse,
     CostEstimateResponse,
@@ -13,7 +14,13 @@ from panel.api.models import (
     RunCreatedResponse,
     RunRequest,
 )
-from panel.api.runtime import run_scenario_job, scenario_from_body
+from panel.api.runtime import (
+    run_adaptive_eve_job,
+    run_scenario_job,
+    scenario_from_body,
+)
+from qiskit_qkd.adaptive import AdaptiveEveConfig
+from qiskit_qkd.config import Scenario
 from qiskit_qkd.temporal import ParameterResolver
 
 router = APIRouter(prefix="/api/runs", tags=["runs"])
@@ -24,6 +31,13 @@ def estimate_run(body: RunRequest, request: Request) -> dict[str, object]:
     limits = request.app.state.operational_limits
     scenario = scenario_from_body(body.as_payload(), limits=limits)
     effective = ParameterResolver().scenario_at(scenario, time_s=0.0)
+    adaptive_config = _adaptive_config(body, scenario)
+    if adaptive_config is not None:
+        return estimate_adaptive_run_cost(
+            effective,
+            adaptive_config.blocks,
+            limits=limits,
+        ).to_dict()
     return estimate_run_cost(effective, limits=limits).to_dict()
 
 
@@ -33,13 +47,27 @@ def create_run(body: RunRequest, request: Request) -> dict[str, object]:
     limits = request.app.state.operational_limits
     scenario = scenario_from_body(payload, limits=limits)
     effective = ParameterResolver().scenario_at(scenario, time_s=0.0)
-    estimate = estimate_run_cost(effective, limits=limits)
+    adaptive_config = _adaptive_config(body, scenario)
+    estimate = (
+        estimate_adaptive_run_cost(
+            effective,
+            adaptive_config.blocks,
+            limits=limits,
+        )
+        if adaptive_config is not None
+        else estimate_run_cost(effective, limits=limits)
+    )
+    job_fn = run_adaptive_eve_job if adaptive_config is not None else run_scenario_job
+    job_args: tuple[object, ...] = (scenario.to_dict(), limits)
+    total = 1
+    if adaptive_config is not None:
+        job_args = (scenario.to_dict(), adaptive_config.to_dict(), limits)
+        total = adaptive_config.blocks
     record = request.app.state.job_manager.submit(
         "run",
-        run_scenario_job,
-        scenario.to_dict(),
-        limits,
-        total=1,
+        job_fn,
+        *job_args,
+        total=total,
         digest=scenario.digest(),
         cost=float(estimate.total_pulse_events),
         estimated_bytes=max(1024, int(estimate.estimated_stored_events) * 256),
@@ -50,6 +78,51 @@ def create_run(body: RunRequest, request: Request) -> dict[str, object]:
         "digest": scenario.digest(),
         "cost_estimate": estimate.to_dict(),
     }
+
+
+def _adaptive_config(
+    body: RunRequest,
+    scenario: Scenario,
+) -> AdaptiveEveConfig | None:
+    if body.adaptive_eve is None:
+        return None
+    errors: list[dict[str, str]] = []
+    if scenario.protocol.name.lower() != "bb84":
+        errors.append(
+            {
+                "loc": "scenario.protocol.name",
+                "msg": "must be bb84 for adaptive EVE",
+            },
+        )
+    if scenario.dynamic.parameter_schedules:
+        errors.append(
+            {
+                "loc": "scenario.dynamic.parameter_schedules",
+                "msg": "must be empty for adaptive EVE",
+            },
+        )
+    if scenario.post_processing.qber_sample_fraction <= 0.0:
+        errors.append(
+            {
+                "loc": "scenario.post_processing.qber_sample_fraction",
+                "msg": "must be greater than 0 for adaptive EVE public feedback",
+            },
+        )
+    if scenario.post_processing.qber_abort_threshold is None:
+        errors.append(
+            {
+                "loc": "scenario.post_processing.qber_abort_threshold",
+                "msg": "must be configured for adaptive EVE abort feedback",
+            },
+        )
+    if errors:
+        raise ApiValidationError(errors)
+    try:
+        return AdaptiveEveConfig(**body.adaptive_eve.model_dump())
+    except (TypeError, ValueError) as exc:
+        raise ApiValidationError(
+            [{"loc": "adaptive_eve", "msg": str(exc)}],
+        ) from exc
 
 
 @router.get(

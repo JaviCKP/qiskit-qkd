@@ -50,17 +50,17 @@ export const CurvePlot = memo(function CurvePlot({ traces, title, xLabel, yLabel
         <rect fill="#0b1119" height="414" rx="10" width="960" />
         {/* Recessive grid: horizontal rules only, so the marks stay dominant. */}
         <g aria-hidden="true" fill="none" stroke="#243141" strokeWidth="1">
-          {model.yTicks.map((tick) => <line key={`y-grid-${tick.value}`} x1={model.left} x2={model.right} y1={tick.position} y2={tick.position} />)}
+          {model.yTicks.map((tick, index) => <line key={`y-grid-${index}-${tick.value}`} x1={model.left} x2={model.right} y1={tick.position} y2={tick.position} />)}
         </g>
         <g aria-hidden="true" fill="none" stroke="#3a4a5a" strokeWidth="1">
           <line x1={model.left} x2={model.left} y1={model.top} y2={model.bottom} />
           <line x1={model.left} x2={model.right} y1={model.bottom} y2={model.bottom} />
         </g>
         <g fill="#94a3b8" fontSize="12" textAnchor="end">
-          {model.yTicks.map((tick) => <text key={`y-label-${tick.value}`} x={model.left - 8} y={tick.position + 4}>{formatTick(tick.value)}</text>)}
+          {model.yTicks.map((tick, index) => <text key={`y-label-${index}-${tick.value}`} x={model.left - 8} y={tick.position + 4}>{formatTick(tick.value)}</text>)}
         </g>
         <g fill="#94a3b8" fontSize="12" textAnchor="middle">
-          {model.xTicks.map((tick) => <text key={`x-label-${tick.value}`} x={tick.position} y={model.bottom + 18}>{formatTick(tick.value)}</text>)}
+          {model.xTicks.map((tick, index) => <text key={`x-label-${index}-${String(tick.value)}`} x={tick.position} y={model.bottom + 18}>{formatTick(tick.value)}</text>)}
         </g>
         <text fill="#94a3b8" fontSize="12" textAnchor="middle" x={(model.left + model.right) / 2} y="407">{xLabel}</text>
         <text fill="#94a3b8" fontSize="12" textAnchor="middle" transform={`translate(15 ${(model.top + model.bottom) / 2}) rotate(-90)`}>{yLabel}</text>

@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
-import { AlertTriangle, Copy, Download, Fingerprint, Gauge, Save } from 'lucide-react'
+import { AlertTriangle, Copy, Download, Fingerprint, Gauge } from 'lucide-react'
 
 import type { ApiValidationIssue, CostEstimate, ScenarioInspection } from '@/api/client'
-import { Button } from '@/components/ui'
+import { Button } from '@/components/panel'
 import { useDesignerStore } from '@/features/designer/scenarioStore'
 import { mediumDefinitions } from '@/features/lab/mediums'
 import { WorkflowStepper, type WorkflowStepId, type WorkflowStepState } from './WorkflowStepper'
@@ -14,8 +14,6 @@ export function ExperimentHeader({
   dirty,
   draftModified,
   unsavedChanges,
-  saving,
-  onSave,
   onDuplicate,
   onExport,
   workflowStates,
@@ -27,8 +25,6 @@ export function ExperimentHeader({
   dirty: boolean
   draftModified: boolean
   unsavedChanges: boolean
-  saving: boolean
-  onSave: () => void
   onDuplicate: () => void
   onExport: () => void
   workflowStates: { [step in WorkflowStepId]: WorkflowStepState }
@@ -38,7 +34,6 @@ export function ExperimentHeader({
   const experimentName = useDesignerStore((state) => state.experimentName)
   const setExperimentName = useDesignerStore((state) => state.setExperimentName)
   const activeMediumId = useDesignerStore((state) => state.activeMediumId)
-  const sourceExperimentId = useDesignerStore((state) => state.sourceExperimentId)
   const medium = mediumDefinitions[activeMediumId]
   const hasErrors = validationIssues.some((issue) => issue.severity !== 'warning')
 
@@ -53,7 +48,7 @@ export function ExperimentHeader({
             <span className="sr-only">Nombre del experimento</span>
             <input
               aria-label="Nombre del experimento"
-              className="w-full rounded-control border border-transparent bg-transparent px-2 py-1 -ml-2 text-2xl font-semibold tracking-tight text-white outline-none transition-colors placeholder:text-slate-600 hover:border-border hover:bg-background/40 focus:border-cyan/50 focus:bg-background/60 sm:text-3xl"
+              className="-ml-2 w-full rounded-control border border-transparent bg-transparent px-2 py-1 text-2xl font-semibold tracking-tight text-white outline-none transition-[color,border-color,box-shadow] placeholder:text-slate-600 hover:border-border hover:bg-background/40 focus-visible:border-ring focus-visible:bg-background/60 focus-visible:ring-3 focus-visible:ring-ring/25 sm:text-3xl"
               maxLength={200}
               onChange={(event) => setExperimentName(event.target.value)}
               value={experimentName}
@@ -72,15 +67,14 @@ export function ExperimentHeader({
             {dirty ? <><span aria-hidden="true" className="text-slate-700">•</span><StatusDot tone="warning">Cambios sin ejecutar</StatusDot></> : null}
           </div>
         </div>
+        {/* File-level actions only: the floating bar owns Guardar/Ejecutar so
+            the primary actions appear exactly once and follow the scroll. */}
         <div className="flex flex-wrap gap-2 lg:justify-end">
           <Button onClick={onDuplicate} size="sm" tone="ghost" type="button">
             <Copy aria-hidden="true" size={14} /> Duplicar
           </Button>
           <Button onClick={onExport} size="sm" tone="neutral" type="button">
             <Download aria-hidden="true" size={14} /> Exportar
-          </Button>
-          <Button disabled={!experimentName.trim()} loading={saving} onClick={onSave} size="sm" tone="success" type="button">
-            <Save aria-hidden="true" size={14} /> {sourceExperimentId ? 'Guardar cambios' : 'Guardar'}
           </Button>
         </div>
       </div>

@@ -1,5 +1,11 @@
-import { useCallback, useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { useCallback, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { AlertTriangle, CircleHelp, Inbox, Loader2 } from 'lucide-react'
+
+import { Badge } from '@/components/ui/badge'
+import { Button as UIButton } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Sheet, SheetContent, SheetHeader } from '@/components/ui/sheet'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 
 import {
   ApiError,
@@ -153,30 +159,39 @@ export function JsonBlock({ value }: { value: unknown }) {
   )
 }
 
+/**
+ * Carries its own `TooltipProvider` so an `InfoTip` can be dropped anywhere —
+ * including into a view rendered in isolation by a test — without every host
+ * remembering to mount a provider. Radix tolerates the nesting.
+ */
 export function InfoTip({ label, text }: { label: string; text: string }) {
-  const tooltipId = useId()
   return (
-    <span className="group relative inline-flex shrink-0 align-middle">
-      <button
-        aria-describedby={tooltipId}
-        aria-label={`Información sobre ${label}`}
-        className="flex h-5 w-5 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-cyan/10 hover:text-cyan focus-visible:bg-cyan/10 focus-visible:text-cyan"
-        onClick={(event) => { event.preventDefault(); event.stopPropagation() }}
-        type="button"
-      >
-        <CircleHelp aria-hidden="true" size={14} />
-      </button>
-      <span
-        className="pointer-events-none invisible absolute right-0 top-7 z-50 w-64 origin-top-right scale-95 rounded-control border border-border-strong bg-overlay px-3 py-2 text-left text-2xs font-normal leading-5 text-slate-200 opacity-0 shadow-lifted transition-all duration-150 ease-emphasis group-focus-within:visible group-focus-within:scale-100 group-focus-within:opacity-100 group-hover:visible group-hover:scale-100 group-hover:opacity-100"
-        id={tooltipId}
-        role="tooltip"
-      >
-        <span aria-hidden="true" className="absolute -top-1 right-1.5 h-2 w-2 rotate-45 border-l border-t border-border-strong bg-overlay" />
-        {text}
-      </span>
-    </span>
+    <TooltipProvider delayDuration={150}>
+      <Tooltip>
+        <TooltipTrigger
+          aria-label={`Información sobre ${label}`}
+          className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-cyan/10 hover:text-cyan focus-visible:bg-cyan/10 focus-visible:text-cyan"
+          onClick={(event) => { event.preventDefault(); event.stopPropagation() }}
+          type="button"
+        >
+          <CircleHelp aria-hidden="true" size={14} />
+        </TooltipTrigger>
+        <TooltipContent className="w-64 text-2xs leading-5" sideOffset={6}>
+          {text}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   )
 }
+
+const buttonTones = {
+  primary: { variant: 'default', className: '' },
+  neutral: { variant: 'secondary', className: 'border border-border' },
+  success: { variant: 'ghost', className: 'border border-success/60 bg-success/5 text-success hover:bg-success/15 hover:text-success' },
+  warning: { variant: 'ghost', className: 'border border-warning/60 bg-warning/5 text-warning hover:bg-warning/15 hover:text-warning' },
+  danger: { variant: 'ghost', className: 'border border-danger/60 bg-danger/5 text-danger hover:bg-danger/15 hover:text-danger' },
+  ghost: { variant: 'ghost', className: '' },
+} as const
 
 export function Button({
   children,
@@ -188,25 +203,19 @@ export function Button({
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
   children: ReactNode
-  tone?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'ghost'
+  tone?: keyof typeof buttonTones
   size?: 'sm' | 'md'
   /** Shows a spinner and blocks input without changing the button's width. */
   loading?: boolean
 }) {
-  const tones = {
-    primary: 'border-cyan bg-cyan text-background shadow-[0_1px_10px_-2px_rgb(var(--color-accent)/0.55)] hover:bg-cyan/90 hover:shadow-[0_2px_16px_-2px_rgb(var(--color-accent)/0.7)]',
-    neutral: 'border-border bg-raised text-slate-200 hover:border-border-strong hover:bg-overlay hover:text-white',
-    success: 'border-success/60 bg-success/5 text-success hover:border-success hover:bg-success/15',
-    warning: 'border-warning/60 bg-warning/5 text-warning hover:border-warning hover:bg-warning/15',
-    danger: 'border-danger/60 bg-danger/5 text-danger hover:border-danger hover:bg-danger/15',
-    ghost: 'border-transparent text-slate-300 hover:bg-white/5 hover:text-white',
-  }
-  const sizes = size === 'sm' ? 'h-8 px-2.5 text-xs' : 'h-10 px-3.5 text-sm'
+  const toneSpec = buttonTones[tone]
   return (
-    <button
+    <UIButton
       aria-busy={loading || undefined}
-      className={`relative inline-flex items-center justify-center gap-2 rounded-control border font-medium transition-all duration-150 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none disabled:active:translate-y-0 ${tones[tone]} ${sizes} ${className}`}
+      className={`relative rounded-control font-medium ${toneSpec.className} ${className}`}
       disabled={disabled || loading}
+      size={size === 'sm' ? 'sm' : 'default'}
+      variant={toneSpec.variant}
       {...props}
     >
       {loading ? (
@@ -215,7 +224,7 @@ export function Button({
         </span>
       ) : null}
       <span className={`inline-flex items-center gap-2 ${loading ? 'invisible' : ''}`}>{children}</span>
-    </button>
+    </UIButton>
   )
 }
 
@@ -339,7 +348,7 @@ export function ConfirmPanel({
   )
 }
 
-type DialogProps = {
+type OverlayProps = {
   open: boolean
   title: string
   description?: string
@@ -350,12 +359,47 @@ type DialogProps = {
   closeOnBackdrop?: boolean
 }
 
+function overlayHeaderProps({
+  title,
+  description,
+  labelledBy,
+}: Pick<OverlayProps, 'title' | 'description' | 'labelledBy'>) {
+  return {
+    title,
+    description,
+    titleProps: labelledBy ? { id: labelledBy } : undefined,
+  }
+}
+
 /**
- * Small, dependency-free modal primitive used by the panel drawers and
- * confirmations. It owns focus while open and puts it back on the trigger
- * when closed, so callers do not have to duplicate keyboard plumbing.
+ * Radix's modal content cancels its own focus restoration and hands focus back
+ * to `DialogTrigger` — which this kit never renders, because `open` lives in
+ * the caller's state. Left alone the invoking control silently loses focus on
+ * close, so we note it and restore it ourselves.
+ *
+ * Radix fires the open-autofocus event *before* it moves focus into the
+ * overlay, so that handler still sees the control the user came from.
  */
-export function Dialog({
+function useReturnFocus() {
+  const previouslyFocused = useRef<HTMLElement | null>(null)
+
+  const captureTrigger = useCallback(() => {
+    previouslyFocused.current = document.activeElement as HTMLElement | null
+  }, [])
+
+  const returnFocus = useCallback((event: Event) => {
+    event.preventDefault()
+    previouslyFocused.current?.focus()
+  }, [])
+
+  return { captureTrigger, returnFocus }
+}
+
+/**
+ * Centered modal over the shadcn/Radix dialog primitive. Radix owns focus
+ * trapping, Escape and background inertness; callers only pass `onClose`.
+ */
+export function DialogPanel({
   open,
   title,
   description,
@@ -364,160 +408,101 @@ export function Dialog({
   className = '',
   labelledBy,
   closeOnBackdrop = true,
-}: DialogProps) {
-  const dialogRef = useRef<HTMLDivElement>(null)
-  const overlayRef = useRef<HTMLDivElement>(null)
-  const generatedTitleId = useId()
-  const titleId = labelledBy ?? generatedTitleId
-  const previousFocus = useRef<HTMLElement | null>(null)
-  const onCloseRef = useRef(onClose)
-  useEffect(() => {
-    onCloseRef.current = onClose
-  }, [onClose])
-  const restoreFocus = useCallback(() => {
-    const target = previousFocus.current
-    if (target && target.isConnected) target.focus()
-  }, [])
-  const requestClose = useCallback(() => {
-    restoreFocus()
-    onCloseRef.current()
-  }, [restoreFocus])
-
-  useEffect(() => {
-    if (!open) return undefined
-    previousFocus.current = document.activeElement as HTMLElement | null
-    const dialog = dialogRef.current
-    if (!dialog) return undefined
-    const focusable = getFocusable(dialog)
-    const preferred = dialog.querySelector<HTMLElement>('[data-dialog-autofocus], [autofocus]')
-    ;(preferred ?? focusable[0] ?? dialog).focus()
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        requestClose()
-        return
-      }
-      if (event.key !== 'Tab') return
-      const elements = getFocusable(dialog)
-      if (!elements.length) {
-        event.preventDefault()
-        dialog.focus()
-        return
-      }
-      const currentIndex = elements.indexOf(document.activeElement as HTMLElement)
-      const nextIndex = event.shiftKey
-        ? currentIndex <= 0 ? elements.length - 1 : currentIndex - 1
-        : currentIndex < 0 || currentIndex === elements.length - 1 ? 0 : currentIndex + 1
-      event.preventDefault()
-      elements[nextIndex].focus()
-    }
-    document.addEventListener('keydown', handleKeyDown)
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown)
-      restoreFocus()
-    }
-  }, [open, requestClose, restoreFocus])
-
-  useEffect(() => {
-    if (!open) return undefined
-    const overlay = overlayRef.current
-    if (!overlay) return undefined
-    const affected = collectBackgroundElements(overlay)
-    const previous = affected.map((element) => ({
-      element,
-      ariaHidden: element.getAttribute('aria-hidden'),
-      inert: element.hasAttribute('inert'),
-    }))
-    affected.forEach((element) => {
-      element.setAttribute('aria-hidden', 'true')
-      element.setAttribute('inert', '')
-    })
-    return () => {
-      previous.forEach(({ element, ariaHidden, inert }) => {
-        if (ariaHidden === null) element.removeAttribute('aria-hidden')
-        else element.setAttribute('aria-hidden', ariaHidden)
-        if (!inert) element.removeAttribute('inert')
-      })
-    }
-  }, [open])
-
-  if (!open) return null
+}: OverlayProps) {
+  const { titleProps } = overlayHeaderProps({ title, description, labelledBy })
+  const { captureTrigger, returnFocus } = useReturnFocus()
   return (
-    <div className="fixed inset-0 z-50 flex items-stretch justify-center p-0 sm:items-center sm:p-4" ref={overlayRef}>
-      <button
-        aria-hidden="true"
-        className="absolute inset-0 h-full w-full cursor-default bg-black/70"
-        onClick={closeOnBackdrop ? requestClose : undefined}
-        tabIndex={-1}
-        type="button"
-      />
-      <div
-        aria-describedby={description ? `${titleId}-description` : undefined}
-        aria-labelledby={titleId}
-        aria-modal="true"
-        className={`relative z-10 flex max-h-[min(90vh,760px)] w-full min-w-0 flex-col overflow-hidden rounded-none border border-border bg-surface shadow-2xl sm:rounded-panel ${className}`}
-        ref={dialogRef}
-        role="dialog"
-        tabIndex={-1}
+    <Dialog onOpenChange={(next) => { if (!next) onClose() }} open={open}>
+      <DialogContent
+        // Spread conditionally: an explicit `undefined` would clobber the
+        // title id Radix wires up for us and leave the dialog unnamed.
+        {...(labelledBy ? { 'aria-labelledby': labelledBy } : {})}
+        className={`max-h-[min(90vh,760px)] gap-0 overflow-hidden rounded-panel border border-border bg-surface p-0 shadow-lifted sm:max-w-lg ${className}`}
+        onCloseAutoFocus={returnFocus}
+        onEscapeKeyDown={() => onClose()}
+        onInteractOutside={(event) => { if (!closeOnBackdrop) event.preventDefault() }}
+        onOpenAutoFocus={captureTrigger}
+        showCloseButton={false}
       >
-        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-border px-4 py-4 sm:px-5">
-          <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-cyan">Opciones</p>
-            <h2 className="mt-1 text-lg font-semibold text-white" id={titleId}>{title}</h2>
-            {description ? <p className="mt-1 text-sm leading-5 text-slate-400" id={`${titleId}-description`}>{description}</p> : null}
-          </div>
-          <button
-            aria-label={`Cerrar ${title}`}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control border border-border text-slate-400 transition-colors hover:border-border-strong hover:bg-raised hover:text-white"
-            onClick={requestClose}
-            type="button"
-          >
-            <span aria-hidden="true" className="text-lg leading-none">×</span>
-          </button>
-        </header>
+        <OverlayHeader
+          closeLabel={`Cerrar ${title}`}
+          description={description}
+          onClose={onClose}
+          title={title}
+          titleProps={titleProps}
+        />
         <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">{children}</div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }
 
-export function Drawer({
+/** Side panel over the shadcn/Radix sheet primitive. */
+export function DrawerPanel({
   open,
   title,
   description,
   onClose,
   children,
   side = 'right',
-}: Omit<DialogProps, 'className'> & { side?: 'left' | 'right' }) {
+}: Omit<OverlayProps, 'className' | 'labelledBy' | 'closeOnBackdrop'> & { side?: 'left' | 'right' }) {
+  const { captureTrigger, returnFocus } = useReturnFocus()
   return (
-    <Dialog
-      className={`sm:items-stretch sm:rounded-none sm:p-0 ${side === 'left' ? 'sm:mr-auto sm:max-w-xl sm:border-r sm:border-l-0' : 'sm:ml-auto sm:max-w-xl sm:border-l'}`}
-      description={description}
-      onClose={onClose}
-      open={open}
-      title={title}
-    >
-      {children}
-    </Dialog>
+    <Sheet onOpenChange={(next) => { if (!next) onClose() }} open={open}>
+      <SheetContent
+        aria-describedby={description ? undefined : null}
+        className="flex w-full flex-col gap-0 border-border bg-surface p-0 sm:max-w-xl"
+        onCloseAutoFocus={returnFocus}
+        onEscapeKeyDown={() => onClose()}
+        onOpenAutoFocus={captureTrigger}
+        side={side}
+        showCloseButton={false}
+      >
+        <OverlayHeader
+          closeLabel={`Cerrar ${title}`}
+          description={description}
+          onClose={onClose}
+          title={title}
+        />
+        <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">{children}</div>
+      </SheetContent>
+    </Sheet>
   )
 }
 
-function getFocusable(root: HTMLElement): HTMLElement[] {
-  return Array.from(root.querySelectorAll<HTMLElement>(
-    'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-  )).filter((element) => !element.hasAttribute('aria-hidden'))
+function OverlayHeader({
+  title,
+  description,
+  onClose,
+  closeLabel,
+  titleProps,
+}: {
+  title: string
+  description?: string
+  onClose: () => void
+  closeLabel: string
+  titleProps?: { id: string }
+}) {
+  return (
+    <SheetHeader className="shrink-0 gap-1 border-b border-border bg-panel-sheen px-4 py-4 sm:px-5">
+      <div className="flex items-start justify-between gap-4 pr-1">
+        <div className="min-w-0">
+          <DialogTitle className="text-lg font-semibold tracking-tight text-white" {...titleProps}>{title}</DialogTitle>
+          {description ? <DialogDescription className="mt-1 text-sm leading-5 text-slate-400">{description}</DialogDescription> : null}
+        </div>
+        <button
+          aria-label={closeLabel}
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control border border-border text-slate-400 transition-colors hover:border-border-strong hover:bg-raised hover:text-white"
+          onClick={onClose}
+          type="button"
+        >
+          <span aria-hidden="true" className="text-lg leading-none">×</span>
+        </button>
+      </div>
+    </SheetHeader>
+  )
 }
 
-function collectBackgroundElements(overlay: HTMLElement): HTMLElement[] {
-  const result: HTMLElement[] = []
-  let current: HTMLElement | null = overlay
-  while (current?.parentElement && current.parentElement !== document.body) {
-    const parent = current.parentElement
-    Array.from(parent.children).forEach((child) => {
-      if (child !== current && child instanceof HTMLElement && !child.contains(overlay)) result.push(child)
-    })
-    current = parent
-  }
-  return result
-}
+/** Back-compat aliases: the rest of the app imports these names. */
+export { DialogPanel as Dialog, DrawerPanel as Drawer }
+export { Badge }

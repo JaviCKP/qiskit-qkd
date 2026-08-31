@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Download, FileJson, Play, Square } from 'lucide-react'
+import { ArrowLeft, Clock3, Download, FileJson, Play, SlidersHorizontal, Square } from 'lucide-react'
 
 import {
   ApiError,
@@ -17,13 +17,15 @@ import {
   type ScenarioPayload,
 } from '@/api/client'
 import { pollJobStatus } from '@/api/polling'
-import { ApiErrorSummary, Button, EmptyState, Panel } from '@/components/ui'
+import { ApiErrorSummary, Badge, Button, EmptyState, InfoTip, Panel } from '@/components/panel'
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
+import { Progress } from '@/components/ui/progress'
+import { Table, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import {
   type ActiveSweep,
   type CurveSnapshot,
   useDesignerStore,
 } from '@/features/designer/scenarioStore'
-import { inferMediumFromScenario, mediumDefinitions } from '@/features/lab/mediums'
 import { cloneJson, isRecord, readTarget } from '@/features/shared/scenarioPaths'
 import { isAbortError, useDebouncedValue } from '@/lib/async'
 import { curveTraces, sweepSummaryRows } from '@/lib/curveData'
@@ -38,30 +40,28 @@ import { CurvePlot } from '@/lib/plot'
 import { downloadPlotPng } from '@/lib/plotExport'
 
 import {
-  applyCurveScenarioPatch,
-  buildCurveRequest,
   curveMetricLabel,
-  curveRecipes,
-  isCurveRequestApplicable,
-  type CurveRecipeId,
+  hasPhysicalDynamicVariation,
 } from './recipes'
 
 /* Chart props are intentionally memoized across polling-only updates. */
 /* eslint-disable react-hooks/preserve-manual-memoization */
+
+export type AnalysisMode = 'sensitivity' | 'temporal'
 
 export function CurvesView({
   metrics,
   scenario,
   sweepableFields,
   onBackToExperiment,
-  initialRecipeId,
+  initialMode,
   initialBaseRunId,
 }: {
   metrics: CatalogMetric[]
   scenario: ScenarioPayload
   sweepableFields: CatalogField[]
   onBackToExperiment: () => void
-  initialRecipeId?: CurveRecipeId
+  initialMode?: AnalysisMode
   initialBaseRunId?: string
 }) {
   const runs = useDesignerStore((state) => state.runs)
@@ -70,29 +70,31 @@ export function CurvesView({
   const beginSweep = useDesignerStore((state) => state.beginSweep)
   const updateSweepStatus = useDesignerStore((state) => state.updateSweepStatus)
   const finishSweep = useDesignerStore((state) => state.finishSweep)
+  const hydrateCurveResult = useDesignerStore((state) => state.hydrateCurveResult)
   const clearActiveSweep = useDesignerStore((state) => state.clearActiveSweep)
   const latestRun = runs.at(-1) ?? null
+  const latestCurve = curves.at(-1) ?? null
   const requestedBaseRun = initialBaseRunId ? runs.find((run) => run.jobId === initialBaseRunId) ?? null : latestRun
   const initialBaseScenario = requestedBaseRun?.scenario ?? scenario
-  const initialMediumId = inferMediumFromScenario(initialBaseScenario)
-  const initialRecipes = curveRecipes.filter((recipe) => initialMediumId === 'custom' || recipe.preferredMedia.includes(initialMediumId))
-  const defaultRecipeId = mediumDefinitions[initialMediumId].defaultCurveRecipeId
-  const initialRecipe = initialRecipeId && initialRecipes.some((recipe) => recipe.id === initialRecipeId)
-    ? initialRecipeId
-    : initialRecipes.some((recipe) => recipe.id === defaultRecipeId)
-      ? defaultRecipeId
-      : initialRecipes[0]?.id ?? 'custom-axis'
+  const initialDynamicTargets = dynamicProfileTargets(initialBaseScenario)
+  const initialAnalysisMode: AnalysisMode = initialMode === 'temporal' && initialDynamicTargets.length
+    ? 'temporal'
+    : 'sensitivity'
+  const initialFields = sweepableFields.filter((field) => catalogFieldApplies(field, initialBaseScenario))
+  const initialAxisField = initialFields.find((field) => field.key === 'channel.distance_km') ?? initialFields[0] ?? timeAxisField
+  const initialRange = initialAnalysisMode === 'temporal'
+    ? dynamicTimeRange(initialBaseScenario)
+    : defaultFieldRange(initialAxisField, initialBaseScenario)
+  const initialMetrics = metrics.filter((item) => item.key !== 'secure' && metricApplies(item, initialBaseScenario))
   const [baseId, setBaseId] = useState(requestedBaseRun ? `run:${requestedBaseRun.jobId}` : 'draft')
-  const [recipeId, setRecipeId] = useState<CurveRecipeId>(initialRecipe)
-  const initialRequest = buildCurveRequest(initialRecipe, initialMediumId)
-  const initialValues = rangeValues(initialRequest.axis)
-  const [axisTarget, setAxisTarget] = useState(initialRequest.axis.target)
-  const [metric, setMetric] = useState(initialRequest.metric)
-  const [start, setStart] = useState(initialValues.start)
-  const [stop, setStop] = useState(initialValues.stop)
-  const [steps, setSteps] = useState(initialValues.steps)
-  const [scale, setScale] = useState<'linear' | 'log'>(initialValues.scale)
-  const [repeats, setRepeats] = useState(initialRequest.repeats)
+  const [analysisMode, setAnalysisMode] = useState<AnalysisMode>(initialAnalysisMode)
+  const [axisTarget, setAxisTarget] = useState(initialAnalysisMode === 'temporal' ? 'time_s' : initialAxisField.key)
+  const [metric, setMetric] = useState(initialMetrics.find((item) => item.key === 'qber')?.key ?? initialMetrics[0]?.key ?? initialDynamicTargets[0] ?? 'qber')
+  const [start, setStart] = useState(initialRange.start)
+  const [stop, setStop] = useState(initialRange.stop)
+  const [steps, setSteps] = useState(initialRange.steps)
+  const [scale, setScale] = useState<'linear' | 'log'>(initialRange.scale)
+  const [repeats, setRepeats] = useState(1)
   const [seriesTarget, setSeriesTarget] = useState('')
   const [seriesValues, setSeriesValues] = useState('')
   const [graphElement, setGraphElement] = useState<HTMLElement | null>(null)
@@ -107,80 +109,117 @@ export function CurvesView({
     operation.current = null
   }, [])
 
+  const latestCurveNeedsHydration = Boolean(
+    latestCurve && Object.keys(latestCurve.result).length === 0,
+  )
+  useEffect(() => {
+    if (!latestCurve || !latestCurveNeedsHydration) return undefined
+    const controller = new AbortController()
+    void fetchSweepResult(latestCurve.jobId, controller.signal)
+      .then((result) => {
+        setResumeError(null)
+        hydrateCurveResult(latestCurve.jobId, result)
+      })
+      .catch((error: unknown) => {
+        if (!isAbortError(error)) {
+          setResumeError(error instanceof Error ? error : new Error('No se pudo recuperar la curva persistida.'))
+        }
+      })
+    return () => controller.abort()
+  }, [hydrateCurveResult, latestCurve, latestCurveNeedsHydration])
+
   const baseRun = baseId.startsWith('run:') ? runs.find((run) => `run:${run.jobId}` === baseId) ?? latestRun : null
   const baseScenario = baseRun?.scenario ?? scenario
   const baseDigest = baseRun?.digest ?? 'draft'
-  const baseLabel = baseRun ? `${baseRun.label} · ${baseRun.digest.slice(0, 10)}` : 'Draft actual'
-  const baseMediumId = inferMediumFromScenario(baseScenario)
-  const availableRecipes = curveRecipes.filter((recipe) => baseMediumId === 'custom' || recipe.preferredMedia.includes(baseMediumId))
-  const recipeRequest = buildCurveRequest(recipeId, baseMediumId)
-  const effectiveScenario = applyCurveScenarioPatch(baseScenario, recipeRequest.scenarioPatch)
+  const baseLabel = baseRun ? `${baseRun.label} · ${baseRun.digest.slice(0, 10)}` : 'Borrador actual'
+  const effectiveScenario = baseScenario
   const applicableFields = sweepableFields.filter((field) => catalogFieldApplies(field, effectiveScenario))
-  const availableFields = recipeRequest.axis.target === 'time_s' ? [timeAxisField, ...applicableFields] : applicableFields
+  const availableFields = analysisMode === 'temporal' ? [timeAxisField] : applicableFields
   const resolvedAxisTarget = availableFields.some((field) => field.key === axisTarget)
     ? axisTarget
     : availableFields[0]?.key ?? axisTarget
   const axisField = availableFields.find((field) => field.key === resolvedAxisTarget) ?? null
   const availableMetrics = metrics.filter((item) => item.key !== 'secure' && metricApplies(item, effectiveScenario))
-  const resolvedMetric = availableMetrics.some((item) => item.key === metric)
+  const dynamicTargets = dynamicProfileTargets(effectiveScenario)
+  const outputOptions = analysisOutputs(availableMetrics, dynamicTargets, sweepableFields, analysisMode)
+  const resolvedMetric = outputOptions.some((item) => item.key === metric)
     ? metric
-    : availableMetrics[0]?.key ?? metric
-  const validation = validateBuilder({ start, stop, steps, repeats, scale, axisField })
-  const recipeApplicability = isCurveRequestApplicable({
-    ...recipeRequest,
-    axis: { target: resolvedAxisTarget, values: { start, stop, steps, scale } },
-    metric: resolvedMetric,
-    repeats,
-  }, baseScenario)
+    : outputOptions[0]?.key ?? metric
+  const builderValidation = validateBuilder({ start, stop, steps, repeats, scale, axisField })
+  const temporalVariationAvailable = analysisMode !== 'temporal'
+    || hasPhysicalDynamicVariation(baseScenario, start, stop)
   const series = useMemo(
-    () => seriesTarget ? { target: seriesTarget, values: parseSeriesValues(seriesValues) } : null,
-    [seriesTarget, seriesValues],
+    () => analysisMode === 'sensitivity' && seriesTarget
+      ? { target: seriesTarget, values: parseSeriesValues(seriesValues) }
+      : null,
+    [analysisMode, seriesTarget, seriesValues],
   )
+  const validation = [
+    ...builderValidation,
+    ...(analysisMode === 'sensitivity' && seriesTarget && series?.values.length === 0 ? ['Introduce al menos un valor para la serie.'] : []),
+    ...(!temporalVariationAvailable ? ['La ventana elegida no contiene variación física de los perfiles dinámicos.'] : []),
+  ]
   const request = {
     scenario: effectiveScenario,
     axis: { target: resolvedAxisTarget, values: { start, stop, steps, scale } } satisfies AxisRequest,
     series,
     repeats,
   }
-  const debouncedRequestJson = useDebouncedValue(JSON.stringify(request), 500)
+  const requestJson = JSON.stringify(request)
+  const debouncedRequestJson = useDebouncedValue(requestJson, 500)
   const debouncedRequest = JSON.parse(debouncedRequestJson) as typeof request
   const estimate = useQuery({
     queryKey: ['sweep-estimate', debouncedRequestJson],
     queryFn: ({ signal }) => estimateSweep(debouncedRequest, signal),
-    enabled: validation.length === 0 && recipeApplicability.applicable,
+    enabled: validation.length === 0,
     retry: false,
   })
+  const estimateReady = debouncedRequestJson === requestJson
+    && Boolean(estimate.data)
+    && !estimate.isFetching
+    && !estimate.isError
 
-  const applyRecipe = (nextId: CurveRecipeId) => {
-    configureRecipe(nextId, baseScenario)
+  const configureMode = (nextMode: AnalysisMode, nextScenario = baseScenario) => {
+    const nextFields = sweepableFields.filter((field) => catalogFieldApplies(field, nextScenario))
+    const nextDynamicTargets = dynamicProfileTargets(nextScenario)
+    const effectiveMode = nextMode === 'temporal' && nextDynamicTargets.length === 0
+      ? 'sensitivity'
+      : nextMode
+    const nextAxis = effectiveMode === 'temporal'
+      ? timeAxisField
+      : nextFields.find((field) => field.key === resolvedAxisTarget) ?? nextFields.find((field) => field.key === 'channel.distance_km') ?? nextFields[0] ?? timeAxisField
+    const nextRange = effectiveMode === 'temporal'
+      ? dynamicTimeRange(nextScenario)
+      : defaultFieldRange(nextAxis, nextScenario)
+    setAnalysisMode(effectiveMode)
+    setAxisTarget(nextAxis.key)
+    setStart(nextRange.start)
+    setStop(nextRange.stop)
+    setSteps(nextRange.steps)
+    setScale(nextRange.scale)
+    setSeriesTarget('')
+    setSeriesValues('')
+    const nextMetrics = metrics.filter((item) => item.key !== 'secure' && metricApplies(item, nextScenario))
+    const nextOutputs = analysisOutputs(nextMetrics, nextDynamicTargets, sweepableFields, effectiveMode)
+    if (!nextOutputs.some((output) => output.key === resolvedMetric)) setMetric(nextOutputs[0]?.key ?? 'qber')
   }
 
-  const configureRecipe = (nextId: CurveRecipeId, recipeBaseScenario: ScenarioPayload) => {
-    const next = buildCurveRequest(nextId, inferMediumFromScenario(recipeBaseScenario))
-    const values = rangeValues(next.axis)
-    setRecipeId(nextId)
-    setAxisTarget(next.axis.target)
-    setMetric(next.metric)
-    setStart(values.start)
-    setStop(values.stop)
-    setSteps(values.steps)
-    setScale(values.scale)
-    setRepeats(next.repeats)
-    setSeriesTarget(next.series?.target ?? '')
-    setSeriesValues(Array.isArray(next.series?.values) ? next.series.values.map(String).join(', ') : '')
+  const changeAxis = (nextTarget: string) => {
+    const nextField = applicableFields.find((field) => field.key === nextTarget)
+    setAxisTarget(nextTarget)
+    if (!nextField) return
+    const nextRange = defaultFieldRange(nextField, baseScenario)
+    setStart(nextRange.start)
+    setStop(nextRange.stop)
+    setSteps(nextRange.steps)
+    setScale(nextRange.scale)
   }
 
   const changeBase = (nextBaseId: string) => {
     const nextRun = nextBaseId.startsWith('run:') ? runs.find((run) => `run:${run.jobId}` === nextBaseId) ?? null : null
     const nextScenario = nextRun?.scenario ?? scenario
-    const nextMediumId = inferMediumFromScenario(nextScenario)
-    const nextRecipes = curveRecipes.filter((recipe) => nextMediumId === 'custom' || recipe.preferredMedia.includes(nextMediumId))
     setBaseId(nextBaseId)
-    if (!nextRecipes.some((recipe) => recipe.id === recipeId)) {
-      const preferredId = mediumDefinitions[nextMediumId].defaultCurveRecipeId
-      const nextRecipeId = nextRecipes.some((recipe) => recipe.id === preferredId) ? preferredId : nextRecipes[0]?.id ?? 'custom-axis'
-      configureRecipe(nextRecipeId, nextScenario)
-    }
+    configureMode(analysisMode, nextScenario)
   }
 
   const sweepMutation = useMutation({
@@ -309,7 +348,7 @@ export function CurvesView({
     onError: () => setResumeVersion((version) => version + 1),
   })
 
-  const displayedCurve = curves.at(-1) ?? null
+  const displayedCurve = latestCurve
   const rows = useMemo(() => displayedCurve && Array.isArray(displayedCurve.result.rows) ? displayedCurve.result.rows.filter(isRecord) : [], [displayedCurve])
   const summaryRows = useMemo(() => displayedCurve ? sweepSummaryRows(displayedCurve.result.summary) : [], [displayedCurve])
   const displayedMetric = displayedCurve?.metric ?? resolvedMetric
@@ -319,19 +358,23 @@ export function CurvesView({
   const displayedBaseRun = displayedCurve ? runs.find((run) => run.digest === displayedCurve.baseDigest) ?? null : baseRun
   const basePointX = displayedBaseRun ? finiteNumber(readTarget(displayedBaseRun.scenario, displayedAxis)) : null
   const basePointY = displayedBaseRun ? finiteNumber(metricRecord(displayedBaseRun.status.result_summary ?? {})[displayedMetric]) : null
+  const displayedOutputLabel = metrics.find((item) => item.key === displayedMetric)?.label_es
+    ?? sweepableFields.find((field) => field.key === displayedMetric)?.label_es
+    ?? curveMetricLabel(displayedMetric)
   const traces = useMemo(() => [
-    ...curveTraces(plotRows, displayedAxis, displayedMetric, displayedSeries, curveMetricLabel(displayedMetric)),
+    ...curveTraces(plotRows, displayedAxis, displayedMetric, displayedSeries, displayedOutputLabel),
     ...(basePointX !== null && basePointY !== null ? [{
       x: [basePointX], y: [basePointY], mode: 'markers', name: 'Run de partida', type: 'scatter',
       marker: { color: '#f8fafc', line: { color: '#8b5cf6', width: 2 }, size: 11, symbol: 'diamond' },
     }] : []),
-  ], [basePointX, basePointY, displayedAxis, displayedMetric, displayedSeries, plotRows])
+  ], [basePointX, basePointY, displayedAxis, displayedMetric, displayedOutputLabel, displayedSeries, plotRows])
   const status = activeSweep?.status ?? null
   const progress = status?.progress
   const progressPercent = progress && progress.total > 0 ? (100 * progress.done) / progress.total : 0
   const qberThreshold = finiteNumber(readTarget(displayedCurve?.scenario ?? effectiveScenario, 'post_processing.qber_abort_threshold'))
-  const xField = sweepableFields.find((field) => field.key === displayedAxis)
+  const xField = displayedAxis === 'time_s' ? timeAxisField : sweepableFields.find((field) => field.key === displayedAxis)
   const yMetric = metrics.find((item) => item.key === displayedMetric)
+  const yField = sweepableFields.find((field) => field.key === displayedMetric)
   const exportPayload = displayedCurve ? {
     schema_version: 1,
     kind: 'qkd_curve',
@@ -347,9 +390,9 @@ export function CurvesView({
     cost_estimate: displayedCurve.costEstimate,
     result: displayedCurve.result,
   } : null
-  const chartTitle = `${yMetric?.label_es ?? curveMetricLabel(displayedMetric)} vs ${xField?.label_es ?? displayedAxis}`
+  const chartTitle = `${displayedOutputLabel} vs ${xField?.label_es ?? displayedAxis}`
   const chartXLabel = axisTitle(xField, displayedAxis)
-  const chartYLabel = metricTitle(yMetric, displayedMetric)
+  const chartYLabel = metricTitle(yMetric, yField, displayedMetric)
 
   return (
     <div className="min-w-0 space-y-5 p-4 sm:p-6">
@@ -364,77 +407,92 @@ export function CurvesView({
           </button>
           <p className="text-2xs font-semibold uppercase tracking-eyebrow text-cyan">Estudio visual</p>
           <h1 className="mt-1 text-xl font-semibold tracking-tight text-white">Análisis y curvas</h1>
-          <p className="mt-1 text-sm text-slate-400">Cada curva conserva un run o draft como punto de partida reproducible.</p>
         </div>
-        <p className="shrink-0 rounded-full border border-border bg-surface px-3 py-1.5 text-xs text-slate-400">
+        <Badge className="h-7 shrink-0 gap-1.5 px-3 font-normal text-slate-400" variant="outline">
           <span className="font-mono font-medium text-slate-200">{curves.length}</span> curva{curves.length === 1 ? '' : 's'} guardada{curves.length === 1 ? '' : 's'}
-        </p>
+          <InfoTip
+            label="Curvas guardadas"
+            text="Cada curva conserva el run o draft que le sirvió de punto de partida, de modo que el barrido es reproducible."
+          />
+        </Badge>
       </header>
 
       <div className="grid min-w-0 gap-5 xl:grid-cols-[420px_minmax(0,1fr)]">
-        <Panel className="min-w-0 p-4">
-          <h2 className="text-sm font-semibold text-white">¿Qué quieres estudiar?</h2>
-          <div className="mt-4 space-y-4">
-            <div className="rounded-panel border border-violet/30 bg-violet/[0.06] p-3">
-              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-violet">Este run es el punto de partida</p>
-              <SelectField label="Escenario base" onChange={changeBase} options={[{ value: 'draft', label: 'Draft actual' }, ...runs.map((run) => ({ value: `run:${run.jobId}`, label: `${run.label} · ${run.digest.slice(0, 8)}` }))]} value={baseId} />
-              <p className="mt-2 text-xs leading-5 text-slate-400">El snapshot no se modifica. Una curva necesita calcular nuevos puntos variando sólo el eje elegido; el resto de sus ajustes permanece fijo.</p>
-            </div>
-            <div className="grid max-h-72 gap-2 overflow-y-auto pr-1 sm:grid-cols-2 xl:grid-cols-1">
-              {availableRecipes.map((recipe) => (
-                <button
-                  aria-pressed={recipe.id === recipeId}
-                  className={`rounded-panel border px-3 py-3 text-left transition ${recipe.id === recipeId ? 'border-cyan/70 bg-cyan/10 text-white' : 'border-border bg-background/45 text-slate-300 hover:border-border-strong hover:bg-raised'}`}
-                  key={recipe.id}
-                  onClick={() => applyRecipe(recipe.id)}
-                  type="button"
-                >
-                  <span className="block text-sm font-medium">{recipe.label}</span>
-                  <span className="mt-1 block text-2xs leading-4 text-slate-500">{recipe.question}</span>
-                </button>
-              ))}
-            </div>
-            <div className="rounded-panel border border-cyan/20 bg-cyan/5 p-3">
-              <p className="text-sm text-slate-200">
-                Variar <b>{axisField?.label_es ?? resolvedAxisTarget}</b> de <span className="font-mono">{start}</span> a <span className="font-mono">{stop}</span> en {steps} puntos.
-              </p>
-              <p className="mt-1 text-xs text-slate-500">Dibujar {curveMetricLabel(resolvedMetric)} · {repeats} repetición{repeats === 1 ? '' : 'es'}.</p>
-            </div>
-            <details className="group rounded-panel border border-border bg-background/35 p-3">
-              <summary className="cursor-pointer text-sm font-medium text-slate-300 hover:text-white">Personalizar rango, métrica y series</summary>
-              <div className="mt-4 space-y-4 border-t border-border pt-4">
-            <SelectField label="Receta guiada" onChange={(value) => applyRecipe(value as CurveRecipeId)} options={availableRecipes.map((recipe) => ({ value: recipe.id, label: recipe.label }))} value={recipeId} />
-            <RecipeDisclosure recipeId={recipeId} mediumId={inferMediumFromScenario(baseScenario)} scenario={baseScenario} />
-            <SelectField label="2. Parámetro X" onChange={setAxisTarget} options={availableFields.map((field) => ({ value: field.key, label: fieldOptionLabel(field, effectiveScenario) }))} value={resolvedAxisTarget} />
-            {axisField ? <AxisDescription field={axisField} scenario={effectiveScenario} /> : null}
-            <SelectField label="3. Métrica Y" onChange={setMetric} options={availableMetrics.map((item) => ({ value: item.key, label: `${item.label_es}${item.unit ? ` [${item.unit}]` : ''}` }))} value={resolvedMetric} />
+        <Panel className="min-w-0 overflow-hidden">
+          <div className="border-b border-border bg-background/30 p-4">
+            <p className="text-2xs font-semibold uppercase tracking-[0.12em] text-slate-500">Origen de datos</p>
+            <SelectField label="Snapshot del experimento" onChange={changeBase} options={[{ value: 'draft', label: 'Borrador actual' }, ...runs.map((run) => ({ value: `run:${run.jobId}`, label: `${run.label} · ${run.digest.slice(0, 8)}` }))]} value={baseId} />
+            <p className="mt-2 text-xs leading-5 text-slate-500">Se conserva íntegro. El análisis solo varía la dimensión que definas debajo.</p>
+          </div>
+          <div className="space-y-5 p-4">
             <fieldset>
-              <legend className="text-xs text-slate-500">4. Rango y puntos</legend>
-              <div className="mt-1 grid grid-cols-2 gap-2">
-                <NumberField label="Inicio" onChange={setStart} value={start} />
-                <NumberField label="Fin" onChange={setStop} value={stop} />
-                <NumberField integer label="Puntos" max={101} min={2} onChange={setSteps} value={steps} />
-                <SelectField label="Escala" onChange={(value) => setScale(value as 'linear' | 'log')} options={[{ value: 'linear', label: 'Lineal' }, { value: 'log', label: 'Logarítmica' }]} value={scale} />
+              <legend className="text-2xs font-semibold uppercase tracking-[0.12em] text-slate-500">Tipo de análisis</legend>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <ModeButton active={analysisMode === 'sensitivity'} description="Respuesta ante un parámetro" icon={<SlidersHorizontal size={15} />} label="Sensibilidad" onClick={() => configureMode('sensitivity')} />
+                <ModeButton active={analysisMode === 'temporal'} description={dynamicTargets.length ? profileCountLabel(dynamicTargets.length) : 'Sin perfiles dinámicos'} disabled={!dynamicTargets.length} icon={<Clock3 size={15} />} label="Evolución" onClick={() => configureMode('temporal')} />
               </div>
             </fieldset>
-            <fieldset>
-              <legend className="text-xs text-slate-500">5. Serie opcional</legend>
-              <div className="mt-1 space-y-2">
-                <SelectField label="Parámetro de serie" onChange={setSeriesTarget} options={[{ value: '', label: 'Sin serie' }, ...availableFields.filter((field) => field.key !== resolvedAxisTarget).map((field) => ({ value: field.key, label: field.label_es }))]} value={seriesTarget} />
-                <label className="block"><span className="text-xs text-slate-500">Valores separados por comas</span><input className={inputClass} disabled={!seriesTarget} onChange={(event) => setSeriesValues(event.target.value)} placeholder="0.6, 0.8, 0.95" value={seriesValues} /></label>
+
+            <section aria-labelledby="independent-variable-heading">
+              <div className="flex items-center gap-2"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-cyan/10 font-mono text-2xs text-cyan">1</span><h2 className="text-sm font-semibold text-white" id="independent-variable-heading">Dimensión de análisis</h2></div>
+              <div className="mt-3 space-y-3 border-l border-border pl-3">
+                {analysisMode === 'sensitivity' ? (
+                  <>
+                    <SelectField label="Variable independiente (eje X)" onChange={changeAxis} options={availableFields.map((field) => ({ value: field.key, label: fieldOptionLabel(field, effectiveScenario) }))} value={resolvedAxisTarget} />
+                    {axisField ? <AxisDescription field={axisField} scenario={effectiveScenario} /> : null}
+                  </>
+                ) : (
+                  <DynamicProfileSummary fields={sweepableFields} scenario={baseScenario} targets={dynamicTargets} />
+                )}
+                <fieldset>
+                  <legend className="text-xs text-slate-500">Dominio de cálculo</legend>
+                  <div className="mt-1 grid grid-cols-2 gap-2">
+                    <NumberField label={analysisMode === 'temporal' ? 'Inicio [s]' : 'Inicio'} onChange={setStart} value={start} />
+                    <NumberField label={analysisMode === 'temporal' ? 'Fin [s]' : 'Fin'} onChange={setStop} value={stop} />
+                    <NumberField integer label="Puntos" max={101} min={2} onChange={setSteps} value={steps} />
+                    <SelectField label="Escala" onChange={(value) => setScale(value as 'linear' | 'log')} options={[{ value: 'linear', label: 'Lineal' }, { value: 'log', label: 'Logarítmica' }]} value={scale} />
+                  </div>
+                </fieldset>
               </div>
-            </fieldset>
-            <NumberField integer label="6. Repeticiones" max={50} min={1} onChange={setRepeats} value={repeats} />
+            </section>
+
+            <section aria-labelledby="output-heading">
+              <div className="flex items-center gap-2"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-violet/10 font-mono text-2xs text-violet">2</span><h2 className="text-sm font-semibold text-white" id="output-heading">Variable de respuesta</h2></div>
+              <div className="mt-3 border-l border-border pl-3">
+                <SelectField label="Resultado a representar (eje Y)" onChange={setMetric} options={outputOptions.map((item) => ({ value: item.key, label: `${item.kind === 'profile' ? 'Perfil efectivo' : 'Métrica'} · ${item.label}${item.unit ? ` [${item.unit}]` : ''}` }))} value={resolvedMetric} />
+                {analysisMode === 'temporal' ? <p className="mt-2 text-xs leading-5 text-slate-500">Puedes representar una métrica simulada o inspeccionar directamente el valor efectivo de cualquiera de los perfiles configurados.</p> : null}
               </div>
-            </details>
+            </section>
+
+            <section aria-labelledby="precision-heading">
+              <div className="flex items-center gap-2"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-white/5 font-mono text-2xs text-slate-400">3</span><h2 className="text-sm font-semibold text-white" id="precision-heading">Precisión y comparación</h2></div>
+              <div className="mt-3 space-y-3 border-l border-border pl-3">
+                <NumberField integer label="Repeticiones por punto" max={50} min={1} onChange={setRepeats} value={repeats} />
+                {analysisMode === 'sensitivity' ? (
+                  <Accordion className="border-border bg-background/35" collapsible type="single">
+                    <AccordionItem className="border-none" value="series">
+                      <AccordionTrigger className="px-3 py-2.5 text-xs text-slate-300 hover:no-underline">Añadir serie comparativa</AccordionTrigger>
+                      <AccordionContent className="space-y-2 border-t border-border pt-3">
+                        <SelectField label="Segundo parámetro" onChange={setSeriesTarget} options={[{ value: '', label: 'Sin serie' }, ...applicableFields.filter((field) => field.key !== resolvedAxisTarget).map((field) => ({ value: field.key, label: fieldOptionLabel(field, effectiveScenario) }))]} value={seriesTarget} />
+                        <label className="block"><span className="text-xs text-slate-500">Valores discretos separados por comas</span><input className={inputClass} disabled={!seriesTarget} onChange={(event) => setSeriesValues(event.target.value)} placeholder="0.6, 0.8, 0.95" value={seriesValues} /></label>
+                      </AccordionContent>
+                    </AccordionItem>
+                  </Accordion>
+                ) : null}
+              </div>
+            </section>
+
+            <div className="rounded-control border border-cyan/20 bg-cyan/[0.04] px-3 py-2.5">
+              <p className="text-sm text-slate-200"><span className="font-medium">{outputLabel(outputOptions, resolvedMetric)}</span> frente a <span className="font-medium">{axisField?.label_es ?? resolvedAxisTarget}</span></p>
+              <p className="mt-1 text-xs text-slate-500">{steps} puntos · {repeatLabel(repeats)} · escenario sin modificaciones ocultas</p>
+            </div>
             {validation.map((message) => <p className="text-xs text-danger" key={message}>{message}</p>)}
-            {!recipeApplicability.applicable ? <p className="text-xs text-warning">{recipeApplicability.reasons.join(' ')}</p> : null}
             <div className="border-y border-border py-3 text-xs">
               <div className="flex items-center justify-between gap-3"><span className="text-slate-500">Ejecuciones</span><span className="font-mono text-slate-200">{steps * repeats * Math.max(1, series?.values.length ?? 1)}</span></div>
-              <div className="mt-1 flex items-center justify-between gap-3"><span className="text-slate-500">Cota estimada</span><span className="font-mono text-slate-200">{estimate.data ? `${estimate.data.total_pulse_events.toLocaleString('es-ES')} pulsos` : estimate.isFetching ? 'calculando…' : 'no disponible'}</span></div>
+              <div className="mt-1 flex items-center justify-between gap-3"><span className="text-slate-500">Cota estimada</span><span className="font-mono text-slate-200">{estimateReady && estimate.data ? `${estimate.data.total_pulse_events.toLocaleString('es-ES')} pulsos` : estimate.isFetching || debouncedRequestJson !== requestJson ? 'calculando…' : 'no disponible'}</span></div>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button className="flex-1" disabled={sweepMutation.isPending || validation.length > 0 || !recipeApplicability.applicable || Boolean(activeSweep && runningStates.has(activeSweep.status?.status ?? 'queued'))} onClick={() => sweepMutation.mutate()} tone="primary" type="button"><Play aria-hidden="true" size={15} /> Generar curva · {steps} puntos</Button>
+              <Button className="flex-1" disabled={sweepMutation.isPending || !estimateReady || validation.length > 0 || Boolean(activeSweep && runningStates.has(activeSweep.status?.status ?? 'queued'))} onClick={() => sweepMutation.mutate()} tone="primary" type="button"><Play aria-hidden="true" size={15} /> Ejecutar análisis · {steps} puntos</Button>
               <Button disabled={!activeSweep || !runningStates.has(activeSweep.status?.status ?? 'queued')} onClick={() => cancel.mutate()} tone="warning" type="button"><Square aria-hidden="true" size={14} /> Cancelar</Button>
             </div>
             {status ? (
@@ -443,9 +501,11 @@ export function CurvesView({
                   <span className="font-medium text-cyan">{statusLabel(status.status)}</span>
                   <span className="font-mono tabular-nums text-slate-400">{status.progress.done}/{status.progress.total}</span>
                 </div>
-                <div aria-valuemax={100} aria-valuemin={0} aria-valuenow={Math.round(progressPercent)} className="mt-2 h-1.5 overflow-hidden rounded-full bg-background" role="progressbar">
-                  <div className="h-full rounded-full bg-gradient-to-r from-cyan/70 to-cyan transition-[width] duration-300 ease-emphasis" style={{ width: `${progressPercent}%` }} />
-                </div>
+                <Progress
+                  aria-label={`Progreso del barrido: ${statusLabel(status.status)}`}
+                  className="mt-2 h-1.5 bg-background"
+                  value={progressPercent}
+                />
               </div>
             ) : null}
             {sweepMutation.error && !isAbortError(sweepMutation.error) ? <ApiErrorSummary error={sweepMutation.error} /> : null}
@@ -458,14 +518,15 @@ export function CurvesView({
           <Panel className="min-w-0 overflow-hidden">
             <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="text-sm font-semibold text-white">{displayedCurve ? `${curveMetricLabel(displayedMetric)} frente a ${xField?.label_es ?? displayedAxis}` : 'Curva del experimento'}</h2>
-                <p className="mt-1 text-xs text-slate-500">{displayedCurve ? `${displayedCurve.baseLabel} · ${displayedCurve.repeats} repetición${displayedCurve.repeats === 1 ? '' : 'es'} · job ${displayedCurve.jobId}` : 'Elige una receta y genera los puntos de la curva.'}</p>
+                <h2 className="text-sm font-semibold text-white">{displayedCurve ? `${displayedOutputLabel} frente a ${xField?.label_es ?? displayedAxis}` : 'Curva del experimento'}</h2>
+                <p className="mt-1 text-xs text-slate-500">{displayedCurve ? `${displayedCurve.baseLabel} · ${repeatLabel(displayedCurve.repeats)} · job ${displayedCurve.jobId}` : 'Configura las variables y ejecuta el análisis para calcular la curva.'}</p>
               </div>
-              <div className="flex flex-wrap gap-2">
-                <Button disabled={!rows.length} onClick={() => downloadCsv(rows, `${safeFileName(displayedMetric)}-vs-${safeFileName(displayedAxis)}.csv`)} size="sm" tone="neutral" type="button"><Download aria-hidden="true" size={13} /> CSV</Button>
-                <Button disabled={!rows.length} onClick={() => downloadCurveSvg(rows, displayedAxis, displayedMetric, { xLabel: xField?.label_es ?? displayedAxis, xUnit: xField?.unit ?? null, yLabel: yMetric?.label_es ?? displayedMetric, yUnit: yMetric?.unit ?? null })} size="sm" tone="neutral" type="button"><Download aria-hidden="true" size={13} /> SVG</Button>
-                <Button disabled={!graphElement || !rows.length} onClick={() => graphElement && void downloadPlotPng(graphElement, `${safeFileName(displayedMetric)}-vs-${safeFileName(displayedAxis)}.png`)} size="sm" tone="neutral" type="button"><Download aria-hidden="true" size={13} /> PNG</Button>
-                <Button disabled={!exportPayload} onClick={() => exportPayload && downloadJson(`${safeFileName(displayedMetric)}-sweep.json`, exportPayload)} size="sm" tone="neutral" type="button"><FileJson aria-hidden="true" size={13} /> JSON</Button>
+              <div aria-label="Exportar la curva" className="flex flex-wrap items-center gap-1 rounded-control border border-border bg-background/50 p-1" role="toolbar">
+                <span className="px-1.5 text-2xs uppercase tracking-[0.08em] text-slate-600">Exportar</span>
+                <Button disabled={!rows.length} onClick={() => downloadCsv(rows, `${safeFileName(displayedMetric)}-vs-${safeFileName(displayedAxis)}.csv`)} size="sm" tone="ghost" type="button"><Download aria-hidden="true" size={13} /> CSV</Button>
+                <Button disabled={!rows.length} onClick={() => downloadCurveSvg(rows, displayedAxis, displayedMetric, { xLabel: xField?.label_es ?? displayedAxis, xUnit: xField?.unit ?? null, yLabel: displayedOutputLabel, yUnit: yMetric?.unit ?? yField?.unit ?? null })} size="sm" tone="ghost" type="button"><Download aria-hidden="true" size={13} /> SVG</Button>
+                <Button disabled={!graphElement || !rows.length} onClick={() => graphElement && void downloadPlotPng(graphElement, `${safeFileName(displayedMetric)}-vs-${safeFileName(displayedAxis)}.png`)} size="sm" tone="ghost" type="button"><Download aria-hidden="true" size={13} /> PNG</Button>
+                <Button disabled={!exportPayload} onClick={() => exportPayload && downloadJson(`${safeFileName(displayedMetric)}-sweep.json`, exportPayload)} size="sm" tone="ghost" type="button"><FileJson aria-hidden="true" size={13} /> JSON</Button>
               </div>
             </div>
             {rows.length ? (
@@ -474,7 +535,7 @@ export function CurvesView({
               </div>
             ) : <div className="p-4"><EmptyState description="La gráfica mostrará valores finitos, bandas p05–p95 cuando haya repeticiones, el run de partida y el umbral QBER si procede." title="Aún no hay puntos calculados" /></div>}
           </Panel>
-          {displayedCurve ? <CurveSummary curve={displayedCurve} rows={plotRows} /> : null}
+          {displayedCurve ? <CurveSummary curve={displayedCurve} label={displayedOutputLabel} rows={plotRows} /> : null}
           {rows.length ? <AccessibleCurveTable axisKey={displayedAxis} metricKey={displayedMetric} rows={plotRows} seriesKey={displayedSeries} /> : null}
         </div>
       </div>
@@ -482,7 +543,8 @@ export function CurvesView({
   )
 }
 
-const inputClass = 'mt-1 h-9 w-full rounded-control border border-border bg-background px-3 font-mono text-xs text-white transition-colors hover:border-border-strong focus:border-cyan disabled:cursor-not-allowed disabled:opacity-40'
+const dataCellClass = 'whitespace-nowrap px-3 py-2 align-middle font-mono text-slate-300'
+const inputClass = 'mt-1 h-9 w-full rounded-control border border-border bg-background px-3 font-mono text-xs text-white outline-none transition-[color,border-color,box-shadow] hover:border-border-strong focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25 disabled:cursor-not-allowed disabled:opacity-40'
 const runningStates = new Set<JobStatus['status']>(['queued', 'running', 'cancellation_requested'])
 
 function SelectField({ label, options, value, onChange }: { label: string; options: Array<{ value: string; label: string }>; value: string; onChange: (value: string) => void }) {
@@ -497,18 +559,56 @@ function AxisDescription({ field, scenario }: { field: CatalogField; scenario: S
   return <div className="border-l-2 border-cyan/40 bg-background/50 px-3 py-2 text-xs"><p className="text-slate-300">Actual <span className="font-mono text-white">{String(readTarget(scenario, field.key) ?? '—')} {field.unit ?? ''}</span></p><p className="mt-1 text-slate-500">Rango razonable {field.min ?? '−∞'}–{field.max ?? '∞'} {field.unit ?? ''} · escala {field.scale ?? 'lineal'} · bloque {field.key.split('.')[0]}</p>{field.effect_reason ? <p className="mt-1 text-warning">{field.effect_reason}</p> : null}</div>
 }
 
-function RecipeDisclosure({ recipeId, mediumId, scenario }: { recipeId: CurveRecipeId; mediumId: ReturnType<typeof inferMediumFromScenario>; scenario: ScenarioPayload }) {
-  const request = buildCurveRequest(recipeId, mediumId)
-  const applicability = isCurveRequestApplicable(request, scenario)
-  return <details className="group border-l-2 border-border bg-background/40 px-3 py-2 text-xs"><summary className="cursor-pointer text-slate-300">Qué modifica esta receta</summary><dl className="mt-2 space-y-1 text-slate-500"><div><dt className="inline">Escenario: </dt><dd className="inline text-slate-300">{request.scenarioPatch ? 'aplica un ajuste explícito' : 'sin cambios'}</dd></div><div><dt className="inline">Varía: </dt><dd className="inline text-slate-300">{request.changes.join(', ') || request.axis.target}</dd></div><div><dt className="inline">Dibuja: </dt><dd className="inline text-slate-300">{curveMetricLabel(request.metric)}</dd></div><div><dt className="inline">Fijo: </dt><dd className="inline text-slate-300">{request.fixed.join(', ') || 'resto del escenario'}</dd></div><div><dt className="inline">Dinámica: </dt><dd className="inline text-slate-300">{request.axis.target === 'time_s' ? 'sí, requiere variación física' : 'no'}</dd></div></dl><p className={`mt-2 ${applicability.applicable ? 'text-success' : 'text-warning'}`}>{applicability.applicable ? 'Compatible con el escenario base.' : applicability.reasons.join(' ')}</p></details>
+function ModeButton({ active, description, disabled = false, icon, label, onClick }: { active: boolean; description: string; disabled?: boolean; icon: ReactNode; label: string; onClick: () => void }) {
+  return (
+    <button
+      aria-pressed={active}
+      className={`rounded-control border p-3 text-left outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/25 disabled:cursor-not-allowed disabled:opacity-40 ${active ? 'border-cyan/60 bg-cyan/[0.08] text-cyan' : 'border-border bg-background/40 text-slate-400 hover:border-border-strong hover:text-slate-200'}`}
+      disabled={disabled}
+      onClick={onClick}
+      type="button"
+    >
+      <span className="flex items-center gap-2 text-xs font-medium">{icon}{label}</span>
+      <span className="mt-1 block text-2xs leading-4 text-slate-500">{description}</span>
+    </button>
+  )
 }
 
-function CurveSummary({ curve, rows }: { curve: CurveSnapshot; rows: JsonObject[] }) {
+function DynamicProfileSummary({ fields, scenario, targets }: { fields: CatalogField[]; scenario: ScenarioPayload; targets: string[] }) {
+  return (
+    <div className="rounded-control border border-violet/25 bg-violet/[0.04] p-3">
+      <p className="text-xs font-medium text-violet">Eje X · Tiempo de evaluación</p>
+      <ul className="mt-2 space-y-1.5">
+        {targets.map((target) => {
+          const field = fields.find((candidate) => candidate.key === target)
+          const schedule = scenario.dynamic.parameter_schedules.find((candidate) => candidate.target === target)
+          const profile = isRecord(schedule?.profile) ? schedule.profile : null
+          return (
+            <li className="flex items-center justify-between gap-3 text-xs" key={target}>
+              <span className="truncate text-slate-300">{field?.label_es ?? target}</span>
+              <span className="shrink-0 font-mono text-2xs text-slate-500">{profileKindLabel(profile?.kind)}</span>
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
+function CurveSummary({ curve, label, rows }: { curve: CurveSnapshot; label: string; rows: JsonObject[] }) {
   const first = rows.find((row) => finiteNumber(row[curve.metric]) !== null || finiteNumber(row[`${curve.metric}_mean`]) !== null)
   const last = [...rows].reverse().find((row) => finiteNumber(row[curve.metric]) !== null || finiteNumber(row[`${curve.metric}_mean`]) !== null)
   const firstValue = first ? finiteNumber(first[`${curve.metric}_mean`] ?? first[curve.metric]) : null
   const lastValue = last ? finiteNumber(last[`${curve.metric}_mean`] ?? last[curve.metric]) : null
-  return <Panel className="p-4"><h2 className="text-sm font-semibold text-white">Resumen descriptivo</h2><p className="mt-2 text-sm leading-6 text-slate-300">{firstValue === null || lastValue === null ? 'No hay suficientes valores finitos para resumir la serie.' : `En los puntos calculados, ${curveMetricLabel(curve.metric)} pasa de ${formatNumber(firstValue)} a ${formatNumber(lastValue)}. Esta variación describe el modelo simulado; no demuestra causalidad ni seguridad operacional.`}</p><p className="mt-2 text-xs text-slate-500">Procedencia: {curve.baseLabel} · {curve.repeats} repetición{curve.repeats === 1 ? '' : 'es'} · semillas disponibles en los datos exportados.</p></Panel>
+  return <Panel className="p-4"><h2 className="text-sm font-semibold text-white">Resumen descriptivo</h2><p className="mt-2 text-sm leading-6 text-slate-300">{firstValue === null || lastValue === null ? 'No hay suficientes valores finitos para resumir la serie.' : `En los puntos calculados, ${label} pasa de ${formatNumber(firstValue)} a ${formatNumber(lastValue)}. Esta variación describe el modelo simulado; no demuestra causalidad ni seguridad operacional.`}</p><p className="mt-2 text-xs text-slate-500">Procedencia: {curve.baseLabel} · {repeatLabel(curve.repeats)} · semillas disponibles en los datos exportados.</p></Panel>
+}
+
+function repeatLabel(count: number): string {
+  return `${count} ${count === 1 ? 'repetición' : 'repeticiones'}`
+}
+
+function profileCountLabel(count: number): string {
+  return `${count} ${count === 1 ? 'perfil activo' : 'perfiles activos'}`
 }
 
 export function AccessibleCurveTable({ rows, axisKey, metricKey, seriesKey }: { rows: JsonObject[]; axisKey: string; metricKey: string; seriesKey: string }) {
@@ -518,7 +618,55 @@ export function AccessibleCurveTable({ rows, axisKey, metricKey, seriesKey }: { 
   const metricValue = (row: JsonObject) => row[`${metricKey}_mean`] ?? row[metricKey]
   const safePage = Math.min(page, pageCount - 1)
   const visibleRows = rows.slice(safePage * pageSize, (safePage + 1) * pageSize)
-  return <details className="rounded-panel border border-border bg-surface"><summary className="cursor-pointer px-4 py-3 text-sm font-medium text-slate-300">Datos accesibles de la curva ({rows.length} filas; pagina {safePage + 1}/{pageCount})</summary><div className="max-h-80 overflow-auto border-t border-border"><table className="w-full min-w-[520px] text-left text-xs"><thead className="sticky top-0 bg-raised text-slate-400"><tr><th className="px-3 py-2">{axisKey}</th>{seriesKey ? <th className="px-3 py-2">{seriesKey}</th> : null}<th className="px-3 py-2">{metricKey}</th><th className="px-3 py-2">p05</th><th className="px-3 py-2">p95</th></tr></thead><tbody className="divide-y divide-border">{visibleRows.map((row, index) => <tr key={`${String(row[axisKey])}-${safePage * pageSize + index}`}><td className="px-3 py-2 font-mono">{String(row[axisKey] ?? '—')}</td>{seriesKey ? <td className="px-3 py-2 font-mono">{String(row[seriesKey] ?? '—')}</td> : null}<td className="px-3 py-2 font-mono">{String(metricValue(row) ?? '—')}</td><td className="px-3 py-2 font-mono">{String(row[`${metricKey}_p05`] ?? '—')}</td><td className="px-3 py-2 font-mono">{String(row[`${metricKey}_p95`] ?? '—')}</td></tr>)}</tbody></table></div>{pageCount > 1 ? <div className="flex items-center justify-between border-t border-border px-3 py-2 text-xs text-slate-400"><span>Mostrando {safePage * pageSize + 1}-{Math.min(rows.length, (safePage + 1) * pageSize)} de {rows.length}</span><span className="flex gap-2"><Button disabled={safePage === 0} onClick={() => setPage((value) => Math.max(0, value - 1))} size="sm" tone="neutral" type="button">Anterior</Button><Button disabled={safePage + 1 >= pageCount} onClick={() => setPage((value) => Math.min(pageCount - 1, value + 1))} size="sm" tone="neutral" type="button">Siguiente</Button></span></div> : null}</details>
+  const columns = [axisKey, ...(seriesKey ? [seriesKey] : []), metricKey, 'p05', 'p95']
+  return (
+    <Accordion className="border-border bg-surface shadow-panel" collapsible type="single">
+      <AccordionItem className="border-none" value="table">
+        <AccordionTrigger className="px-4 py-3 text-slate-300 hover:text-white hover:no-underline">
+          Datos accesibles de la curva ({rows.length} filas; pagina {safePage + 1}/{pageCount})
+        </AccordionTrigger>
+        <AccordionContent className="px-0 pb-0">
+          <div className="max-h-80 overflow-auto border-t border-border">
+            <Table className="min-w-[520px] text-xs">
+              <TableHeader className="sticky top-0 z-10 bg-raised">
+                <TableRow className="border-border hover:bg-transparent">
+                  {columns.map((column) => (
+                    <TableHead className="h-9 px-3 text-2xs uppercase tracking-[0.08em] text-slate-500" key={column} scope="col">
+                      {column}
+                    </TableHead>
+                  ))}
+                </TableRow>
+              </TableHeader>
+              {/* Plain row/cell elements on purpose: this body renders up to
+                  256 rows per page, and the styled wrappers run clsx +
+                  tailwind-merge on every single cell. The chrome above still
+                  uses the kit, so the look is identical. */}
+              <tbody>
+                {visibleRows.map((row, index) => (
+                  <tr className="border-b border-border transition-colors hover:bg-white/[0.02]" key={`${String(row[axisKey])}-${safePage * pageSize + index}`}>
+                    <td className={dataCellClass}>{String(row[axisKey] ?? '—')}</td>
+                    {seriesKey ? <td className={dataCellClass}>{String(row[seriesKey] ?? '—')}</td> : null}
+                    <td className={`${dataCellClass} text-white`}>{String(metricValue(row) ?? '—')}</td>
+                    <td className={`${dataCellClass} text-slate-400`}>{String(row[`${metricKey}_p05`] ?? '—')}</td>
+                    <td className={`${dataCellClass} text-slate-400`}>{String(row[`${metricKey}_p95`] ?? '—')}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </div>
+          {pageCount > 1 ? (
+            <div className="flex items-center justify-between gap-3 border-t border-border px-3 py-2 text-xs text-slate-400">
+              <span>Mostrando {safePage * pageSize + 1}-{Math.min(rows.length, (safePage + 1) * pageSize)} de {rows.length}</span>
+              <span className="flex gap-2">
+                <Button disabled={safePage === 0} onClick={() => setPage((value) => Math.max(0, value - 1))} size="sm" tone="neutral" type="button">Anterior</Button>
+                <Button disabled={safePage + 1 >= pageCount} onClick={() => setPage((value) => Math.min(pageCount - 1, value + 1))} size="sm" tone="neutral" type="button">Siguiente</Button>
+              </span>
+            </div>
+          ) : null}
+        </AccordionContent>
+      </AccordionItem>
+    </Accordion>
+  )
 }
 
 function validateBuilder({ start, stop, steps, repeats, scale, axisField }: { start: number; stop: number; steps: number; repeats: number; scale: 'linear' | 'log'; axisField: CatalogField | null }): string[] {
@@ -562,12 +710,6 @@ function parseSeriesValues(value: string): Array<number | string | boolean | nul
   return value.split(',').map((part) => part.trim()).filter(Boolean).map((part) => part === 'true' ? true : part === 'false' ? false : part === 'null' ? null : Number.isFinite(Number(part)) ? Number(part) : part)
 }
 
-function rangeValues(axis: AxisRequest): { start: number; stop: number; steps: number; scale: 'linear' | 'log' } {
-  if (!Array.isArray(axis.values)) return { start: axis.values.start, stop: axis.values.stop, steps: axis.values.steps, scale: axis.values.scale ?? 'linear' }
-  const numeric = axis.values.filter((value): value is number => typeof value === 'number' && Number.isFinite(value))
-  return { start: numeric[0] ?? 0, stop: numeric.at(-1) ?? 1, steps: Math.max(2, numeric.length), scale: 'linear' }
-}
-
 function fieldOptionLabel(field: CatalogField, scenario: ScenarioPayload): string {
   return `${field.label_es}${field.unit ? ` [${field.unit}]` : ''} · actual ${String(readTarget(scenario, field.key) ?? '—')}`
 }
@@ -576,8 +718,87 @@ function axisTitle(field: CatalogField | undefined, fallback: string): string {
   return `${field?.label_es ?? fallback}${field?.unit ? ` [${field.unit}]` : ''}`
 }
 
-function metricTitle(metric: CatalogMetric | undefined, fallback: string): string {
-  return `${metric?.label_es ?? curveMetricLabel(fallback)}${metric?.unit ? ` [${metric.unit}]` : ''}`
+function metricTitle(metric: CatalogMetric | undefined, field: CatalogField | undefined, fallback: string): string {
+  const label = metric?.label_es ?? field?.label_es ?? curveMetricLabel(fallback)
+  const unit = metric?.unit ?? field?.unit
+  return `${label}${unit ? ` [${unit}]` : ''}`
+}
+
+type AnalysisOutput = {
+  key: string
+  kind: 'metric' | 'profile'
+  label: string
+  unit: string | null
+}
+
+function analysisOutputs(metrics: CatalogMetric[], targets: string[], fields: CatalogField[], mode: AnalysisMode): AnalysisOutput[] {
+  const outputs: AnalysisOutput[] = metrics.map((metric) => ({
+    key: metric.key,
+    kind: 'metric',
+    label: metric.label_es,
+    unit: metric.unit,
+  }))
+  if (mode !== 'temporal') return outputs
+  const existing = new Set(outputs.map((output) => output.key))
+  for (const target of targets) {
+    if (existing.has(target)) continue
+    const field = fields.find((candidate) => candidate.key === target)
+    outputs.push({ key: target, kind: 'profile', label: field?.label_es ?? target, unit: field?.unit ?? null })
+  }
+  return outputs
+}
+
+function outputLabel(outputs: AnalysisOutput[], key: string): string {
+  return outputs.find((output) => output.key === key)?.label ?? curveMetricLabel(key)
+}
+
+function dynamicProfileTargets(scenario: ScenarioPayload): string[] {
+  return [...new Set(scenario.dynamic.parameter_schedules
+    .map((schedule) => typeof schedule.target === 'string' ? schedule.target : null)
+    .filter((target): target is string => Boolean(target)))]
+}
+
+function dynamicTimeRange(scenario: ScenarioPayload): { start: number; stop: number; steps: number; scale: 'linear' } {
+  const boundaries = scenario.dynamic.parameter_schedules.flatMap((schedule) => {
+    const profile = isRecord(schedule.profile) ? schedule.profile : null
+    if (!profile) return []
+    return [finiteNumber(profile.start_s), finiteNumber(profile.end_s)].filter((value): value is number => value !== null)
+  })
+  const start = boundaries.length ? Math.min(...boundaries) : 0
+  const maximum = boundaries.length ? Math.max(...boundaries) : 1
+  return { start, stop: maximum > start ? maximum : start + 1, steps: 25, scale: 'linear' }
+}
+
+function defaultFieldRange(field: CatalogField, scenario: ScenarioPayload): { start: number; stop: number; steps: number; scale: 'linear' | 'log' } {
+  const current = finiteNumber(readTarget(scenario, field.key)) ?? finiteNumber(field.default) ?? 0
+  const minimum = finiteNumber(field.min)
+  const maximum = finiteNumber(field.max)
+  const scale = field.scale === 'log' && (minimum ?? current) > 0 ? 'log' : 'linear'
+  if (minimum !== null && maximum !== null && maximum > minimum) {
+    return { start: minimum, stop: maximum, steps: 25, scale }
+  }
+  if (scale === 'log') {
+    const start = Math.max(minimum ?? 0, current > 0 ? current / 4 : field.step ?? 0.001)
+    return { start, stop: maximum ?? Math.max(start * 100, current * 4), steps: 25, scale }
+  }
+  const start = minimum ?? (current === 0 ? 0 : Math.min(0, current / 2))
+  const suggestedSpan = suggestedFieldSpan(field, current)
+  const stop = maximum ?? Math.max(start + suggestedSpan, current > start ? current * 2 : start + suggestedSpan)
+  return { start, stop, steps: 25, scale }
+}
+
+function suggestedFieldSpan(field: CatalogField, current: number): number {
+  if (field.key === 'channel.distance_km') return 100
+  if (field.key === 'scenario.pulses') return Math.max(8_192, current * 4)
+  if (field.unit === 'dB' || field.unit === 'dB/km') return 10
+  if (field.unit === 'Hz') return Math.max(1_000, Math.abs(current) * 2)
+  if (field.unit === 'rad') return Math.max(0.00001, Math.abs(current) * 10)
+  return Math.max((field.step ?? 0.05) * 20, Math.abs(current), 1)
+}
+
+function profileKindLabel(value: unknown): string {
+  const labels: Record<string, string> = { constant: 'constante', linear: 'lineal', exponential: 'exponencial', piecewise: 'por tramos', sinusoidal: 'senoidal' }
+  return typeof value === 'string' ? labels[value] ?? value : 'perfil'
 }
 
 function statusLabel(status: JobStatus['status']): string {

@@ -2,7 +2,7 @@ import { ArrowRight, RadioReceiver, Route, Send, SlidersHorizontal } from 'lucid
 
 import type { JsonObject, ScenarioPayload } from '@/api/client'
 import { Meter, StackedBar, StackedBarRows, StatTile } from '@/components/dataviz'
-import { InfoTip } from '@/components/ui'
+import { InfoTip } from '@/components/panel'
 import { formatNumber, percent } from '@/lib/format'
 
 import { decoyPhotonRows, lossBudget, numberOr } from './linkBudget'
@@ -74,14 +74,17 @@ export function LinkCockpit({
       aria-label="Vista previa del enlace efectivo"
       className="overflow-hidden rounded-panel border border-border bg-surface bg-panel-sheen shadow-panel"
     >
-      <header className="flex flex-wrap items-end justify-between gap-3 border-b border-border px-4 py-4 sm:px-5">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-4 sm:px-5">
         <div>
           <p className="text-2xs font-semibold uppercase tracking-eyebrow text-slate-500">Vista previa calculada</p>
-          <h2 className="mt-1 text-base font-semibold text-white">Así queda el enlace antes de ejecutarlo</h2>
+          <div className="mt-1 flex items-center gap-1">
+            <h2 className="text-base font-semibold text-white">Así queda el enlace antes de ejecutarlo</h2>
+            <InfoTip
+              label="Vista previa calculada"
+              text="Valores obtenidos de la caracterización de la librería, sin ejecutar el protocolo."
+            />
+          </div>
         </div>
-        <p className="text-2xs text-slate-500">
-          Valores obtenidos de la caracterización de la librería, sin ejecutar el protocolo.
-        </p>
       </header>
 
       {/* Signal path -------------------------------------------------------- */}
