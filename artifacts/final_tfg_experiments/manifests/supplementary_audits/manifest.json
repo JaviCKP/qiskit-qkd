@@ -1,0 +1,15 @@
+{
+  "decoy_rows": 80,
+  "files": {
+    "configuration.json": "e85bd3a5d757fb1792e602c151a270f640d228241741179054e10a897526372b",
+    "decoy_rate_audit.csv": "5afffa5b37bffeb0fc6a6d07e949918bb5e72a0f07a5079074b356a18b41893b",
+    "noise_full_raw.csv": "c85e0ed5ec6aba3e760599836b4d9dd32fc2d05483b3557f7ffd6b0455213dce",
+    "noise_full_summary.csv": "7eb3a850b2c976c7764c5bc35e665606df6a4f59a4b5fa9a45c9b940857defa9"
+  },
+  "generator": "C:\\Users\\javi\\Documents\\TFG\\qiskit-qkd\\scratch\\run_final_supplementary_audits.py",
+  "generator_sha256": "444e29740f6eb45ca9ce5506f8e2a728daf0518b8f7b646ba1a09f3b36f1a539",
+  "input_runner": "C:\\Users\\javi\\Documents\\TFG\\qiskit-qkd\\scratch\\final_tfg_inputs\\experiments\\tfg\\internal_verification.py",
+  "input_runner_sha256": "804a23ea9184ab8f9d930f5d3469f03795342f9f82c99ba3784b8e3c27ce4646",
+  "noise_rows": 100,
+  "schema_version": 1
+}

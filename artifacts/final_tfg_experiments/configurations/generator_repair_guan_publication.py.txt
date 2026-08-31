@@ -1,0 +1,94 @@
+"""Complete Guan artifact publication after the runner's support-file ordering bug.
+
+This script does not recompute scientific results. It copies the four static
+support files that the runner expected in its output directory, then performs
+the manifest mutations already present in ``runner.publish``.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import shutil
+from pathlib import Path
+
+SUPPORT_FILES = (
+    "source_notes.md",
+    "parameter_mapping.csv",
+    "assumptions.md",
+    "bibliography.bib",
+)
+
+
+def sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--source", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+
+    source = args.source.resolve()
+    output = args.output.resolve()
+    manifest_path = output / "manifest.json"
+    required_generated = (
+        output / "raw_results.csv",
+        output / "summary.csv",
+        output / "sensitivity.csv",
+        output / "validation_report.md",
+        output / "figures" / "gain_comparison.png",
+        output / "figures" / "gain_comparison.svg",
+        output / "figures" / "qber_comparison.png",
+        output / "figures" / "qber_comparison.svg",
+    )
+    missing = [
+        str(path)
+        for path in (manifest_path, *required_generated)
+        if not path.is_file()
+    ]
+    if missing:
+        raise FileNotFoundError(f"incomplete Guan publication; missing: {missing}")
+
+    for name in SUPPORT_FILES:
+        source_path = source / name
+        if not source_path.is_file():
+            raise FileNotFoundError(f"missing static support file: {source_path}")
+        destination = output / name
+        if destination.exists():
+            raise FileExistsError(f"refusing to overwrite support file: {destination}")
+        shutil.copy2(source_path, destination)
+
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["csv"]["path"] = "raw_results.csv"
+    manifest["validation"] = {
+        "kind": "partial_external_validation",
+        "reference": "https://doi.org/10.1364/OE.593410",
+        "comparison_points": [18, 30, 40],
+        "seeds": [104729, 130363, 155921, 181081, 206369],
+        "pulses_per_seed": 1_000_000,
+        "adjusted_parameters": [],
+        "comparison_classes": ["directa", "aproximada", "no_comparable"],
+    }
+    hashed_paths = (
+        *required_generated[:4],
+        *(output / name for name in SUPPORT_FILES),
+        *required_generated[4:],
+    )
+    manifest["files"] = {path.name: sha256(path) for path in hashed_paths}
+    temporary = output / ".manifest.json.tmp"
+    temporary.write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    os.replace(temporary, manifest_path)
+    print(f"completed Guan publication at {output}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

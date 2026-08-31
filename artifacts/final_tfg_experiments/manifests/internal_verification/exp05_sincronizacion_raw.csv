@@ -1,0 +1,101 @@
+case,clock_drift_ppm,clock_offset_s,early,experiment,gate_width_s,in_gate,jitter_std_s,late,pulses,repetition,seed
+jitter,0.0,0.0,2007,exp05_sincronizacion,1e-09,5962,6e-10,2031,10000,0,104729
+jitter,0.0,0.0,2018,exp05_sincronizacion,1e-09,5930,6e-10,2052,10000,1,130363
+jitter,0.0,0.0,2104,exp05_sincronizacion,1e-09,5959,6e-10,1937,10000,2,155921
+jitter,0.0,0.0,1908,exp05_sincronizacion,1e-09,6054,6e-10,2038,10000,3,181081
+jitter,0.0,0.0,2028,exp05_sincronizacion,1e-09,5987,6e-10,1985,10000,4,206369
+jitter,0.0,0.0,2045,exp05_sincronizacion,1e-09,5954,6e-10,2001,10000,5,231479
+jitter,0.0,0.0,2030,exp05_sincronizacion,1e-09,5960,6e-10,2010,10000,6,256739
+jitter,0.0,0.0,2000,exp05_sincronizacion,1e-09,5975,6e-10,2025,10000,7,281921
+jitter,0.0,0.0,2074,exp05_sincronizacion,1e-09,6003,6e-10,1923,10000,8,307163
+jitter,0.0,0.0,2028,exp05_sincronizacion,1e-09,5930,6e-10,2042,10000,9,332417
+jitter,0.0,0.0,1940,exp05_sincronizacion,1e-09,6072,6e-10,1988,10000,10,357671
+jitter,0.0,0.0,2039,exp05_sincronizacion,1e-09,5970,6e-10,1991,10000,11,382913
+jitter,0.0,0.0,2025,exp05_sincronizacion,1e-09,5891,6e-10,2084,10000,12,408149
+jitter,0.0,0.0,2025,exp05_sincronizacion,1e-09,5944,6e-10,2031,10000,13,433399
+jitter,0.0,0.0,2069,exp05_sincronizacion,1e-09,5948,6e-10,1983,10000,14,458647
+jitter,0.0,0.0,1980,exp05_sincronizacion,1e-09,5974,6e-10,2046,10000,15,483883
+jitter,0.0,0.0,2104,exp05_sincronizacion,1e-09,5804,6e-10,2092,10000,16,509123
+jitter,0.0,0.0,1978,exp05_sincronizacion,1e-09,5891,6e-10,2131,10000,17,534367
+jitter,0.0,0.0,2077,exp05_sincronizacion,1e-09,5997,6e-10,1926,10000,18,559607
+jitter,0.0,0.0,2000,exp05_sincronizacion,1e-09,5944,6e-10,2056,10000,19,584861
+ventana estrecha,0.0,0.0,3365,exp05_sincronizacion,5e-10,3298,6e-10,3337,10000,0,104729
+ventana estrecha,0.0,0.0,3386,exp05_sincronizacion,5e-10,3182,6e-10,3432,10000,1,130363
+ventana estrecha,0.0,0.0,3506,exp05_sincronizacion,5e-10,3222,6e-10,3272,10000,2,155921
+ventana estrecha,0.0,0.0,3272,exp05_sincronizacion,5e-10,3266,6e-10,3462,10000,3,181081
+ventana estrecha,0.0,0.0,3439,exp05_sincronizacion,5e-10,3148,6e-10,3413,10000,4,206369
+ventana estrecha,0.0,0.0,3417,exp05_sincronizacion,5e-10,3219,6e-10,3364,10000,5,231479
+ventana estrecha,0.0,0.0,3354,exp05_sincronizacion,5e-10,3310,6e-10,3336,10000,6,256739
+ventana estrecha,0.0,0.0,3344,exp05_sincronizacion,5e-10,3218,6e-10,3438,10000,7,281921
+ventana estrecha,0.0,0.0,3452,exp05_sincronizacion,5e-10,3296,6e-10,3252,10000,8,307163
+ventana estrecha,0.0,0.0,3429,exp05_sincronizacion,5e-10,3193,6e-10,3378,10000,9,332417
+ventana estrecha,0.0,0.0,3351,exp05_sincronizacion,5e-10,3284,6e-10,3365,10000,10,357671
+ventana estrecha,0.0,0.0,3395,exp05_sincronizacion,5e-10,3282,6e-10,3323,10000,11,382913
+ventana estrecha,0.0,0.0,3372,exp05_sincronizacion,5e-10,3197,6e-10,3431,10000,12,408149
+ventana estrecha,0.0,0.0,3370,exp05_sincronizacion,5e-10,3262,6e-10,3368,10000,13,433399
+ventana estrecha,0.0,0.0,3401,exp05_sincronizacion,5e-10,3295,6e-10,3304,10000,14,458647
+ventana estrecha,0.0,0.0,3367,exp05_sincronizacion,5e-10,3233,6e-10,3400,10000,15,483883
+ventana estrecha,0.0,0.0,3436,exp05_sincronizacion,5e-10,3137,6e-10,3427,10000,16,509123
+ventana estrecha,0.0,0.0,3356,exp05_sincronizacion,5e-10,3209,6e-10,3435,10000,17,534367
+ventana estrecha,0.0,0.0,3452,exp05_sincronizacion,5e-10,3233,6e-10,3315,10000,18,559607
+ventana estrecha,0.0,0.0,3332,exp05_sincronizacion,5e-10,3241,6e-10,3427,10000,19,584861
+ventana ancha,0.0,0.0,485,exp05_sincronizacion,2e-09,9008,6e-10,507,10000,0,104729
+ventana ancha,0.0,0.0,479,exp05_sincronizacion,2e-09,9066,6e-10,455,10000,1,130363
+ventana ancha,0.0,0.0,511,exp05_sincronizacion,2e-09,9071,6e-10,418,10000,2,155921
+ventana ancha,0.0,0.0,468,exp05_sincronizacion,2e-09,9091,6e-10,441,10000,3,181081
+ventana ancha,0.0,0.0,483,exp05_sincronizacion,2e-09,9055,6e-10,462,10000,4,206369
+ventana ancha,0.0,0.0,492,exp05_sincronizacion,2e-09,9041,6e-10,467,10000,5,231479
+ventana ancha,0.0,0.0,473,exp05_sincronizacion,2e-09,9084,6e-10,443,10000,6,256739
+ventana ancha,0.0,0.0,486,exp05_sincronizacion,2e-09,9070,6e-10,444,10000,7,281921
+ventana ancha,0.0,0.0,512,exp05_sincronizacion,2e-09,9068,6e-10,420,10000,8,307163
+ventana ancha,0.0,0.0,453,exp05_sincronizacion,2e-09,9073,6e-10,474,10000,9,332417
+ventana ancha,0.0,0.0,468,exp05_sincronizacion,2e-09,9053,6e-10,479,10000,10,357671
+ventana ancha,0.0,0.0,484,exp05_sincronizacion,2e-09,9091,6e-10,425,10000,11,382913
+ventana ancha,0.0,0.0,472,exp05_sincronizacion,2e-09,9001,6e-10,527,10000,12,408149
+ventana ancha,0.0,0.0,449,exp05_sincronizacion,2e-09,9069,6e-10,482,10000,13,433399
+ventana ancha,0.0,0.0,476,exp05_sincronizacion,2e-09,9050,6e-10,474,10000,14,458647
+ventana ancha,0.0,0.0,472,exp05_sincronizacion,2e-09,9026,6e-10,502,10000,15,483883
+ventana ancha,0.0,0.0,501,exp05_sincronizacion,2e-09,9006,6e-10,493,10000,16,509123
+ventana ancha,0.0,0.0,437,exp05_sincronizacion,2e-09,9079,6e-10,484,10000,17,534367
+ventana ancha,0.0,0.0,512,exp05_sincronizacion,2e-09,9042,6e-10,446,10000,18,559607
+ventana ancha,0.0,0.0,448,exp05_sincronizacion,2e-09,9034,6e-10,518,10000,19,584861
+offset,0.0,4e-10,3060,exp05_sincronizacion,1e-09,6940,2e-10,0,10000,0,104729
+offset,0.0,4e-10,3110,exp05_sincronizacion,1e-09,6890,2e-10,0,10000,1,130363
+offset,0.0,4e-10,3191,exp05_sincronizacion,1e-09,6809,2e-10,0,10000,2,155921
+offset,0.0,4e-10,2971,exp05_sincronizacion,1e-09,7029,2e-10,0,10000,3,181081
+offset,0.0,4e-10,3156,exp05_sincronizacion,1e-09,6844,2e-10,0,10000,4,206369
+offset,0.0,4e-10,3071,exp05_sincronizacion,1e-09,6929,2e-10,0,10000,5,231479
+offset,0.0,4e-10,3073,exp05_sincronizacion,1e-09,6927,2e-10,0,10000,6,256739
+offset,0.0,4e-10,3038,exp05_sincronizacion,1e-09,6962,2e-10,0,10000,7,281921
+offset,0.0,4e-10,3151,exp05_sincronizacion,1e-09,6849,2e-10,0,10000,8,307163
+offset,0.0,4e-10,3108,exp05_sincronizacion,1e-09,6892,2e-10,0,10000,9,332417
+offset,0.0,4e-10,3018,exp05_sincronizacion,1e-09,6982,2e-10,0,10000,10,357671
+offset,0.0,4e-10,3090,exp05_sincronizacion,1e-09,6910,2e-10,0,10000,11,382913
+offset,0.0,4e-10,3059,exp05_sincronizacion,1e-09,6941,2e-10,0,10000,12,408149
+offset,0.0,4e-10,3068,exp05_sincronizacion,1e-09,6932,2e-10,0,10000,13,433399
+offset,0.0,4e-10,3087,exp05_sincronizacion,1e-09,6913,2e-10,0,10000,14,458647
+offset,0.0,4e-10,3077,exp05_sincronizacion,1e-09,6923,2e-10,0,10000,15,483883
+offset,0.0,4e-10,3168,exp05_sincronizacion,1e-09,6832,2e-10,0,10000,16,509123
+offset,0.0,4e-10,3026,exp05_sincronizacion,1e-09,6974,2e-10,0,10000,17,534367
+offset,0.0,4e-10,3139,exp05_sincronizacion,1e-09,6861,2e-10,0,10000,18,559607
+offset,0.0,4e-10,3069,exp05_sincronizacion,1e-09,6931,2e-10,0,10000,19,584861
+deriva,0.1,0.0,4995,exp05_sincronizacion,1e-09,5002,2e-10,3,10000,0,104729
+deriva,0.1,0.0,4980,exp05_sincronizacion,1e-09,5017,2e-10,3,10000,1,130363
+deriva,0.1,0.0,5065,exp05_sincronizacion,1e-09,4934,2e-10,1,10000,2,155921
+deriva,0.1,0.0,5007,exp05_sincronizacion,1e-09,4986,2e-10,7,10000,3,181081
+deriva,0.1,0.0,5040,exp05_sincronizacion,1e-09,4956,2e-10,4,10000,4,206369
+deriva,0.1,0.0,5045,exp05_sincronizacion,1e-09,4952,2e-10,3,10000,5,231479
+deriva,0.1,0.0,4981,exp05_sincronizacion,1e-09,5011,2e-10,8,10000,6,256739
+deriva,0.1,0.0,4965,exp05_sincronizacion,1e-09,5031,2e-10,4,10000,7,281921
+deriva,0.1,0.0,5043,exp05_sincronizacion,1e-09,4954,2e-10,3,10000,8,307163
+deriva,0.1,0.0,4979,exp05_sincronizacion,1e-09,5019,2e-10,2,10000,9,332417
+deriva,0.1,0.0,4986,exp05_sincronizacion,1e-09,5006,2e-10,8,10000,10,357671
+deriva,0.1,0.0,5020,exp05_sincronizacion,1e-09,4979,2e-10,1,10000,11,382913
+deriva,0.1,0.0,5022,exp05_sincronizacion,1e-09,4974,2e-10,4,10000,12,408149
+deriva,0.1,0.0,4995,exp05_sincronizacion,1e-09,5004,2e-10,1,10000,13,433399
+deriva,0.1,0.0,5019,exp05_sincronizacion,1e-09,4977,2e-10,4,10000,14,458647
+deriva,0.1,0.0,4944,exp05_sincronizacion,1e-09,5052,2e-10,4,10000,15,483883
+deriva,0.1,0.0,4977,exp05_sincronizacion,1e-09,5019,2e-10,4,10000,16,509123
+deriva,0.1,0.0,5000,exp05_sincronizacion,1e-09,4999,2e-10,1,10000,17,534367
+deriva,0.1,0.0,5080,exp05_sincronizacion,1e-09,4914,2e-10,6,10000,18,559607
+deriva,0.1,0.0,4997,exp05_sincronizacion,1e-09,4996,2e-10,7,10000,19,584861

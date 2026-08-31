@@ -1,0 +1,7 @@
+impacto,limitacion
+Las entradas se recuperaron del stash y sus hashes se conservan en configurations/configuration_manifest.json.,El commit no versiona la infraestructura experimental
+"La reconstrucción manual coincide en 80/80 ejecuciones, pero no satisface la presencia del campo solicitado.",security.rate_breakdown ausente
+"No hay configuración validada para postpulso, tiempo muerto, fondo, rotación/pérdida E91 o multipar; no se inventaron parámetros.",Barridos físicos incompletos
+No son cotas finite-key ni componibles.,Tasas asintóticas
+No cierra loopholes ni aporta seguridad independiente del dispositivo.,CHSH postseleccionado
+Las ganancias publicadas quedan fuera de los IC directos; la QBER es aproximada y la tasa finite-key no comparable.,Guan no ajustado

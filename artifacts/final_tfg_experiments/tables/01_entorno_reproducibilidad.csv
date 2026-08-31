@@ -1,0 +1,10 @@
+campo,evidencia,valor
+commit,git show HEAD,027baa349af8b93b80b74bbbd89186542df565f9
+rama,git status --branch,tfg/model-improvements-v2
+dirty inicial,git status --porcelain,false
+Python,uv run python,3.14.5
+qiskit-qkd,qiskit_qkd.__version__,0.1.dev33+g027baa3
+Qiskit,qiskit.__version__,2.5.1
+Qiskit Aer,qiskit_aer.__version__,0.17.2
+pytest previo,execution_log.txt,"588 passed, 3 skipped"
+Ruff previo,execution_log.txt,passed

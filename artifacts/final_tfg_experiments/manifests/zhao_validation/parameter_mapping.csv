@@ -1,0 +1,33 @@
+parámetro del artículo,valor,unidad,localización exacta,campo de Scenario,"correspondencia directa, aproximada o no representable",observaciones
+Protocolo,BB84 weak+vacuum,—,"PDF p. 1 resumen; p. 3 sec. II-B",protocol.name; source.kind,directa,[reportado] BB84 y fuente coherente débil con tres clases.
+Distancia,60,km,"PDF p. 3 sec. II-B; Fig. 2",channel.distance_km,directa,[reportado]
+Atenuación,0.21,dB/km,"PDF p. 5 sec. III",channel.attenuation_db_km,directa,[reportado]
+Longitud de onda,1550,nm,"PDF p. 2 sec. II-A",channel.wavelength_nm,directa,[reportado]
+Pérdidas internas de Bob,no separadas,dB,"PDF p. 2 Tabla I; p. 5 sec. III",channel.fixed_loss_db,no representable,"[reportado: ausencia] eta_Bob es compuesta; se fija fixed_loss_db=0 [derivado] para no contar dos veces la pérdida."
+Eficiencia global de Bob eta_Bob,0.0582,1,"PDF p. 2 Tabla I fila Weak+Vacuum",detector.efficiency,aproximada,"[reportado] Se representa como eficiencia de detector efectiva; no equivale a una eficiencia APD aislada."
+Frecuencia de reloj,5000000,Hz,"PDF p. 2 sec. II-A",clock_rate_hz,directa,[reportado]
+Intensidad de señal mu,0.55,fotones/pulso,"PDF p. 4 sec. II-B",source.decoy_intensities[signal].mean_photon_number,directa,[reportado]
+Intensidad de señuelo nu,0.152,fotones/pulso,"PDF p. 4 sec. II-B",source.decoy_intensities[decoy].mean_photon_number,directa,[reportado]
+Intensidad nominal de vacío,0,fotones/pulso,"PDF p. 3-4 sec. II-B",source.decoy_intensities[vacuum].mean_photon_number,aproximada,"[reportado] El residual por extinción finita no se cuantifica; principal=0 sin ajuste; sensibilidad 0-0.002 [supuesto]."
+Selección de señal,0.635,1,"PDF p. 4 sec. II-B; N_mu=0.635N",source.decoy_intensities[signal].selection_probability,directa,[reportado]
+Selección de señuelo,0.203,1,"PDF p. 4 sec. II-B; N_nu=0.203N",source.decoy_intensities[decoy].selection_probability,directa,[reportado]
+Selección de vacío,0.162,1,"PDF p. 4 sec. II-B; N_0=0.162N",source.decoy_intensities[vacuum].selection_probability,directa,[reportado]
+Conteo oscuro intrínseco Y0,6.14e-5,por ventana/pulso,"PDF p. 2 Tabla I fila Weak+Vacuum",detector.dark_count_rate_hz; detector.gate_width_s,aproximada,"[reportado] Scenario pide tasa y ancho; se usa gate=1/reloj [supuesto] y rate=-ln(1-Y0)/gate [derivado], conservando exactamente la probabilidad."
+Error óptico e_detector,0.0138,1,"PDF p. 2 Tabla I fila Weak+Vacuum",detector.readout_error_probability,aproximada,"[reportado] Bit flip simétrico de lectura representa el error intrínseco de la Ec. (7)."
+Política de doble clic,asignación aleatoria,—,"PDF p. 3 pie Tabla II (regla GLPP)",detector.double_click_policy,aproximada,"[reportado para el análisis del sistema] Se usa random; su efecto es de orden Y0 por ganancia de señal."
+Número total de pulsos,105000000,pulsos,"PDF p. 3 sec. II-A; p. 4 sec. II-B",pulses,directa,"[reportado] scenario_article_scale.json conserva N; Monte Carlo usa 250000 por semilla [supuesto computacional] y agrega 20 semillas."
+Factor de corrección f(E_mu),1.22,1,"PDF p. 4 Tabla III",post_processing.error_correction_efficiency,aproximada,"[reportado como <=1.22] Se adopta el extremo publicado; no se ajusta."
+Factor q,0.319,1,"PDF p. 4 Tabla III",protocol.basis_choices + selección de señal,aproximada,"[reportado] Scenario sólo ofrece bases uniformes; predice 0.635/2=0.3175."
+Ganancia Q_mu,1.81e-3,por pulso de señal,"PDF p. 4 Tabla III",resultado.decoy.signal.gain,directa,[reportado] Observable de salida.
+Ganancia Q_nu,5.47e-4,por pulso de señuelo,"PDF p. 4 Tabla III",resultado.decoy.decoy.gain,directa,[reportado] Observable de salida.
+Ganancia de vacío Q_0,6.02e-5,por pulso de vacío,"PDF p. 4 Tabla III",resultado.decoy.vacuum.gain,directa,[reportado] Observable de salida; se compara también con Y0 intrínseco.
+QBER E_mu,0.0305,1,"PDF p. 4 Tabla III",resultado.decoy.signal.qber,directa,[reportado] Observable de salida.
+QBER E_nu,0.0778,1,"PDF p. 4 Tabla III",resultado.decoy.decoy.qber,directa,[reportado] Observable de salida.
+QBER de vacío e0,0.51,1,"PDF p. 4 Tabla III",resultado.decoy.vacuum.qber,aproximada,"[reportado] Muy pocos clics; la fórmula usa e0=0.5."
+Y1,no tabulado,por pulso monofotónico,"PDF p. 4 Ecs. (5)-(6)",resultado.decoy.security.single_photon_yield_lower_bound,aproximada,"[derivado] Artículo informa fórmula para Q1; Y1=Q1/(mu exp(-mu)). Simulador usa estimador asintótico sin u_alpha."
+e1,no tabulado,1,"PDF p. 4 Ec. (5)",resultado.decoy.security.single_photon_error_rate_upper_bound,aproximada,"[derivado] Fórmulas distintas: artículo finite-stat heurístico u_alpha=10; simulador asintótico."
+Tasa cribada de señal,2886.95,bit/s,"[derivado] q Q_mu por pulso; reloj p. 2 y Tabla III p. 4",resultado.decoy.signal.sifted / pulsos * clock_rate_hz,aproximada,"[derivado] La métrica global del simulador también incluye clases no señal y no se usa para esta comparación."
+Tasa final R^L,8.45e-5,bit/pulso,"PDF p. 4 texto bajo Ecs. (5)-(6)",resultado.decoy.security.secret_fraction_per_signal_pulse + selection_fraction,aproximada,"[reportado] Distinta formulación estadística; se compara también como 422.5 bit/s [derivado]."
+Afterpulsing,no reportado,1,"No consta en las 5 páginas",detector.afterpulse_probability,no representable,"[reportado: ausencia] Principal=0 [supuesto], sin ajustar."
+Tiempo muerto,no reportado,s,"No consta en las 5 páginas",detector.dead_time_s,no representable,"[reportado: ausencia] Principal=0 [supuesto], sin ajustar."
+Jitter/sincronización,no reportado,s,"PDF p. 2 menciona precisión de 10 ns sólo para el generador del experimento one-decoy",timing.jitter_std_s,no representable,"[reportado: ausencia para weak+vacuum] Principal=0 [supuesto], sin ajustar."

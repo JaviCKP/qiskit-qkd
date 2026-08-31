@@ -1,0 +1,325 @@
+"""Persist fields omitted by the frozen TFG experiment orchestration.
+
+The scientific scenarios, seeds, pulse counts, predictions, and confidence
+methods are imported from or copied exactly from ``internal_verification.py``.
+This script changes only orchestration: it continues the quantum-noise family
+after a detected discrepancy and records the decoy-rate terms that the
+original CSV omitted.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+import math
+import os
+import sys
+import tempfile
+from dataclasses import asdict, replace
+from pathlib import Path
+from typing import Any
+
+from qiskit_qkd import (
+    ChannelConfig,
+    DecoyIntensity,
+    DetectorConfig,
+    EveConfig,
+    PostProcessingConfig,
+    SourceConfig,
+)
+from qiskit_qkd.postprocessing.decoy import (
+    _bb84_error_entropy,
+    _bb84_privacy_multiplier,
+)
+
+
+def write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
+    fields = sorted({key for row in rows for key in row})
+    with path.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def run_noise(module: Any) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    from experiments.tfg.common import modify_scenario_parameter
+
+    pulses = 4_096
+    theta_y = 0.6
+    theta_z = 0.8
+    cases = (
+        ("despolarización", "channel.depolarizing_probability", 0.2, 0.1),
+        (
+            "amortiguamiento de fase",
+            "channel.phase_damping_probability",
+            0.36,
+            (1.0 - math.sqrt(1.0 - 0.36)) / 4.0,
+        ),
+        ("error de lectura", "detector.readout_error_probability", 0.15, 0.15),
+        (
+            "rotación Ry",
+            "channel.polarization_rotation_y_rad",
+            theta_y,
+            math.sin(theta_y / 2.0) ** 2,
+        ),
+        (
+            "rotación Rz",
+            "channel.polarization_rotation_z_rad",
+            theta_z,
+            0.5 * math.sin(theta_z / 2.0) ** 2,
+        ),
+    )
+    formulas = {
+        "despolarización": "QBER=p/2",
+        "amortiguamiento de fase": "QBER=[1-sqrt(1-p)]/4 al promediar Z/X",
+        "error de lectura": "QBER=p_readout",
+        "rotación Ry": "QBER=sin²(theta/2)",
+        "rotación Rz": "QBER=sin²(theta/2)/2 al promediar Z/X",
+    }
+    raw: list[dict[str, Any]] = []
+    summaries: list[dict[str, Any]] = []
+    for label, parameter, value, prediction in cases:
+        errors = 0
+        sifted = 0
+        for repetition, seed in enumerate(module.DEFAULT_SEEDS):
+            scenario = replace(
+                module.base_bb84_scenario(), pulses=pulses, seed=seed
+            )
+            scenario = modify_scenario_parameter(scenario, parameter, value)
+            result = module.run_scenario(scenario)
+            errors += result.metrics.errors
+            sifted += result.metrics.sifted
+            raw.append(
+                {
+                    "experiment": "exp04_ruido_cuantico_suplementario",
+                    "case": label,
+                    "parameter": parameter,
+                    "value": value,
+                    "prediction": prediction,
+                    "repetition": repetition,
+                    "seed": seed,
+                    "pulses": pulses,
+                    "errors": result.metrics.errors,
+                    "sifted": result.metrics.sifted,
+                    "qber": result.assessment.qber_value,
+                    "backend": result.provenance.get("backend"),
+                }
+            )
+        check = module._proportion_check(
+            experiment="exp04_ruido_cuantico_suplementario",
+            check=label,
+            case=f"{parameter}={value}",
+            prediction=prediction,
+            numerator=errors,
+            denominator=sifted,
+            repetitions=len(module.DEFAULT_SEEDS),
+            family_tests=len(cases),
+            notes=formulas[label],
+        )
+        summaries.append(asdict(check))
+    return raw, summaries
+
+
+def run_decoy_rate_audit(module: Any) -> list[dict[str, Any]]:
+    pulses = 10_000
+    intensities = (
+        DecoyIntensity("signal", 0.6, 0.7),
+        DecoyIntensity("decoy", 0.2, 0.2),
+        DecoyIntensity("vacuum", 0.0, 0.1),
+    )
+    cases = (
+        ("sin Eve", EveConfig(kind="none")),
+        (
+            "PNS pre_loss",
+            EveConfig(kind="photon_number_splitting", attack_position="pre_loss"),
+        ),
+        (
+            "PNS post_loss",
+            EveConfig(kind="photon_number_splitting", attack_position="post_loss"),
+        ),
+        (
+            "PNS pre_loss + bloqueo mono 0.5",
+            EveConfig(
+                kind="photon_number_splitting",
+                attack_position="pre_loss",
+                pns_block_single_photon_probability=0.5,
+            ),
+        ),
+    )
+    rows: list[dict[str, Any]] = []
+    for case_label, eve in cases:
+        for repetition, seed in enumerate(module.DEFAULT_SEEDS):
+            scenario = replace(
+                module.base_bb84_scenario(),
+                pulses=pulses,
+                seed=seed,
+                source=SourceConfig(
+                    kind="weak_coherent",
+                    mean_photon_number=0.6,
+                    decoy_intensities=intensities,
+                ),
+                channel=ChannelConfig(
+                    kind="fiber", distance_km=15.0, attenuation_db_km=0.2
+                ),
+                detector=DetectorConfig(kind="threshold", efficiency=1.0),
+                eavesdropper=eve,
+                post_processing=PostProcessingConfig(
+                    qber_abort_threshold=None,
+                    decoy_security_estimation_enabled=True,
+                ),
+            )
+            result = module.run_scenario(scenario)
+            security = result.decoy.get("security", {})
+            q1 = float(security["single_photon_gain_lower_bound"])
+            e1 = float(security["single_photon_error_rate_upper_bound"])
+            q_mu = float(security["signal_gain"])
+            e_mu = float(security["signal_qber"])
+            basis = float(security["basis_sift_factor"])
+            efficiency = float(security["error_correction_efficiency"])
+            privacy_term = q1 * _bb84_privacy_multiplier(e1)
+            leakage_term = efficiency * q_mu * _bb84_error_entropy(e_mu)
+            raw_fraction = basis * max(0.0, privacy_term - leakage_term)
+            reconstructed_fraction = min(1.0, max(0.0, raw_fraction))
+            signal_selection_fraction = float(
+                result.decoy["signal"]["selection_fraction"]
+            )
+            reconstructed_rate = min(
+                scenario.clock_rate_hz,
+                scenario.clock_rate_hz
+                * signal_selection_fraction
+                * reconstructed_fraction,
+            )
+            reported_rate = float(security["secret_key_rate_bps"])
+            rows.append(
+                {
+                    "experiment": "exp07_senuelo_pns_rate_audit",
+                    "case": case_label,
+                    "repetition": repetition,
+                    "seed": seed,
+                    "pulses": pulses,
+                    "valid": security.get("valid"),
+                    "Y1": security.get("single_photon_yield_lower_bound"),
+                    "Q1": q1,
+                    "e1": e1,
+                    "signal_gain": q_mu,
+                    "signal_qber": e_mu,
+                    "basis_sift_factor": basis,
+                    "signal_selection_fraction": signal_selection_fraction,
+                    "error_correction_efficiency": efficiency,
+                    "privacy_term": privacy_term,
+                    "leakage_term": leakage_term,
+                    "secret_fraction_reconstructed": reconstructed_fraction,
+                    "secret_fraction_reported": security.get(
+                        "secret_fraction_per_signal_pulse"
+                    ),
+                    "rate_reconstructed_bps": reconstructed_rate,
+                    "rate_reported_bps": reported_rate,
+                    "rate_absolute_difference_bps": abs(
+                        reconstructed_rate - reported_rate
+                    ),
+                    "rate_exact_match": reconstructed_rate == reported_rate,
+                    "rate_breakdown_present": "rate_breakdown" in security,
+                    "eve_intercepted_fraction": (
+                        result.metrics.eve_intercepted_fraction
+                    ),
+                    "eve_information_estimate": (
+                        result.metrics.eve_information_estimate
+                    ),
+                    "security_scope": security.get("security_scope"),
+                    "finite_key": security.get("finite_key"),
+                    "composable": security.get("composable"),
+                }
+            )
+    return rows
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--input-root", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    output = args.output.resolve()
+    if output.exists():
+        raise FileExistsError(f"output already exists: {output}")
+
+    input_root = args.input_root.resolve()
+    sys.path.insert(0, str(input_root))
+    import experiments.tfg.internal_verification as module
+
+    output.parent.mkdir(parents=True, exist_ok=True)
+    stage = Path(tempfile.mkdtemp(prefix=".supplementary-", dir=output.parent))
+    try:
+        noise_raw, noise_summary = run_noise(module)
+        decoy_rows = run_decoy_rate_audit(module)
+        write_csv(stage / "noise_full_raw.csv", noise_raw)
+        write_csv(stage / "noise_full_summary.csv", noise_summary)
+        write_csv(stage / "decoy_rate_audit.csv", decoy_rows)
+        config = {
+            "commit": "027baa349af8b93b80b74bbbd89186542df565f9",
+            "seeds": list(module.DEFAULT_SEEDS),
+            "confidence_level": 0.95,
+            "noise": {
+                "pulses_per_seed_case": 4096,
+                "family_tests": 5,
+                "source": "internal_verification.py experiment_quantum_noise",
+            },
+            "decoy_pns": {
+                "pulses_per_seed_case": 10000,
+                "distance_km": 15.0,
+                "attenuation_db_km": 0.2,
+                "intensities": [
+                    {"name": item.name, "mu": item.mean_photon_number,
+                     "selection_fraction": item.selection_probability}
+                    for item in intensities_for_manifest()
+                ],
+                "source": "internal_verification.py experiment_decoy_pns",
+            },
+            "orchestration_change_only": True,
+        }
+        (stage / "configuration.json").write_text(
+            json.dumps(config, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        generated = sorted(stage.iterdir())
+        manifest = {
+            "schema_version": 1,
+            "generator": str(Path(__file__).resolve()),
+            "generator_sha256": sha256(Path(__file__).resolve()),
+            "input_runner": str(Path(module.__file__).resolve()),
+            "input_runner_sha256": sha256(Path(module.__file__).resolve()),
+            "files": {path.name: sha256(path) for path in generated},
+            "noise_rows": len(noise_raw),
+            "decoy_rows": len(decoy_rows),
+        }
+        (stage / "manifest.json").write_text(
+            json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        os.replace(stage, output)
+    except BaseException:
+        import shutil
+
+        shutil.rmtree(stage, ignore_errors=True)
+        raise
+    print(f"published {output}")
+    return 0
+
+
+def intensities_for_manifest() -> tuple[DecoyIntensity, ...]:
+    return (
+        DecoyIntensity("signal", 0.6, 0.7),
+        DecoyIntensity("decoy", 0.2, 0.2),
+        DecoyIntensity("vacuum", 0.0, 0.1),
+    )
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

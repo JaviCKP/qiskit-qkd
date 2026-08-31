@@ -1,0 +1,31 @@
+BATERÍA EXPERIMENTAL FINAL DEL TFG
+Generado: 2026-08-26T12:09:18.065730+00:00
+Repositorio: C:\Users\javi\Documents\TFG\qiskit-qkd
+Rama: tfg/model-improvements-v2
+Commit: 027baa349af8b93b80b74bbbd89186542df565f9
+Dirty inicial: false
+Python: 3.14.5
+qiskit-qkd: 0.1.dev33+g027baa3
+Qiskit: 2.5.1
+Qiskit Aer: 0.17.2
+
+GATES PREVIOS
+- pytest: 588 passed, 3 skipped, 1 warning; 71.85 s; exit 0
+- Ruff: All checks passed; exit 0
+
+EJECUCIONES
+- Verificación interna: 20 semillas; salida publicada; exit 1 esperado por discrepancia científica.
+- Zhao: 20 x 250000 = 5000000 pulsos; exit 0; ocho archivos numéricos/configuración idénticos al artefacto previo.
+- Guan: 3 x 5 x 1000000 = 15000000 pulsos; cálculo completado; publicación inicial falló al hashear archivos estáticos antes de copiarlos. Se completó sin recalcular mediante scratch/repair_guan_publication.py. raw_results.csv, summary.csv y sensitivity.csv son idénticos al artefacto previo.
+- Auditoría suplementaria: cinco casos de ruido y 80 ejecuciones decoy; exit 0. Tasa reconstruida exactamente en 80/80; security.rate_breakdown presente en 0/80.
+
+METODOLOGÍA
+- Wilson 95 % para proporciones con conteos.
+- Student 95 % para medias entre semillas.
+- Semillas emparejadas en cada comparación.
+- Sin percentiles, suavizado ni sustitución de QBER indefinida por cero.
+- Figuras regeneradas desde CSV persistidos en SVG y PNG a 300 dpi.
+
+GATES FINALES
+- Ruff: All checks passed; exit 0
+- pytest: 588 passed, 3 skipped, 1 warning; 61.09 s; exit 0

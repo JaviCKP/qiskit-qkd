@@ -1,0 +1,28 @@
+parameter,article_value,simulator_mapping,status,source,comparison_note
+protocol,BB84 polarization four-state,ProtocolConfig BB84,published,"PDF pp. 1-3",Compatible abstraction
+encoding,H/V and diagonal polarization,BB84 Z/X states,published,"PDF p. 3 Eq. (1)",Direct at logical-state level
+decoy_scheme,one-decoy signal+weak,SourceConfig with two positive DecoyIntensity rows,published,"PDF pp. 3 and 5",Per-intensity statistics only; no vacuum estimator
+loss_db,"18;30;40 dB",ChannelConfig.fixed_loss_db,published,"PDF pp. 5-7 Fig. 4/Table 1",30/40 dB include VOA rather than extra fiber
+distance_km,30.7 km physical deployed link,metadata only,published,"PDF p. 7 Table 2",All three loss points use the same physical link
+clock_rate_hz,100000000,Scenario.clock_rate_hz,published,"PDF p. 3",Direct
+wavelength_nm,1550,ChannelConfig.wavelength_nm,published,"PDF p. 3",No wavelength-dependent propagation used for fixed loss
+mu,"0.466;0.465;0.464",DecoyIntensity signal,published,"PDF p. 7 Table 1",Per loss point
+nu,"0.127;0.126;0.125",DecoyIntensity decoy,published,"PDF p. 7 Table 1",Per loss point
+p_mu,0.761,signal selection_probability,published,"PDF p. 7 Table 1",Direct
+p_nu,0.239,decoy selection_probability,published,"PDF p. 7 Table 1",Direct
+p_z_alice,"0.935;0.934;0.931",not representable,not representable,"PDF p. 7 Table 1",Simulator samples Alice bases uniformly
+p_z_bob,0.5,uniform Bob basis choices,published/derived,"PDF p. 5 states fixed and equal",Used only to reconstruct article gains
+random_pulse_fraction,"7/8;7/8;3/4",removed from article denominator,derived,"PDF pp. 5-6 and Table 1 Ratio",Synchronization traffic is not simulated
+detector_kind,4 SNSPD,one effective threshold detector,published/approximate,"PDF p. 4",No detector-resolved channels
+detector_efficiency,0.60,DetectorConfig.efficiency,published,"PDF p. 4",No fitted receiver loss
+dark_count_rate_hz,40,DetectorConfig.dark_count_rate_hz,published,"PDF p. 4",After DWDM; approximately reported
+dead_time_s,4e-8,DetectorConfig.dead_time_s,published,"PDF p. 4",Effective detector model
+jitter_s,<=7e-11,not used in nominal timing,not representable,"PDF p. 4",Only an upper bound; gate placement not reported
+gate_width_s,1e-8,DetectorConfig.gate_width_s,assumed,"PDF p. 7 tau_b approximately 10 ns",Sensitivity of dark counts is minor
+intrinsic_error_probability,0,nominal readout error,assumed,"not separately published",Sensitivity spans 0 to 2 percent; no best fit selected
+receiver_internal_loss_db,0,nominal extra channel loss,assumed,"not separately published",Sensitivity spans 0 to 6 dB; no best fit selected
+signal_gain,derived from Table 1 counts,decoy.signal.gain,derived,"PDF p. 7 Table 1",Direct comparison
+decoy_gain,derived from Table 1 counts,decoy.decoy.gain,derived,"PDF p. 7 Table 1",Direct comparison
+signal_qber,derived from Table 1 errors/counts,decoy.signal.qber,derived,"PDF p. 7 Table 1",Approximate comparison
+decoy_qber,derived from Table 1 errors/counts,decoy.decoy.qber,derived,"PDF p. 7 Table 1",Approximate comparison
+finite_key_skr_bps,"26600;1480;115",not compared,not representable,"PDF pp. 5-7 Eq. (2)/Table 1",Finite-key one-decoy formula outside project scope

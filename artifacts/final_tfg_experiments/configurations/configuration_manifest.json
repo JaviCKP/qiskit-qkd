@@ -1,0 +1,125 @@
+{
+  "artifact_generators": {
+    "generator_build_chapter6_artifacts.py.txt": {
+      "original_path": "C:\\Users\\javi\\Documents\\TFG\\qiskit-qkd\\scratch\\build_chapter6_artifacts.py",
+      "sha256": "60eebf1e794c9341e687478b8e1ee4d6e9bfb8bf6097ae1db41c553b121080c6"
+    },
+    "generator_finalize_chapter6_package.py.txt": {
+      "original_path": "C:\\Users\\javi\\Documents\\TFG\\qiskit-qkd\\scratch\\finalize_chapter6_package.py",
+      "sha256": "85b1053388ced818eb9a1dc1cef6d6dea3ece9da064afd1db1a0d85d0d43d585"
+    },
+    "generator_repair_guan_publication.py.txt": {
+      "original_path": "C:\\Users\\javi\\Documents\\TFG\\qiskit-qkd\\scratch\\repair_guan_publication.py",
+      "sha256": "df3f28bc2af0522f918b74b5f24cee37c733f888a92053f6e22ed2746102bf3f"
+    },
+    "generator_run_final_supplementary_audits.py.txt": {
+      "original_path": "C:\\Users\\javi\\Documents\\TFG\\qiskit-qkd\\scratch\\run_final_supplementary_audits.py",
+      "sha256": "444e29740f6eb45ca9ce5506f8e2a728daf0518b8f7b646ba1a09f3b36f1a539"
+    }
+  },
+  "branch": "tfg/model-improvements-v2",
+  "commit": "027baa349af8b93b80b74bbbd89186542df565f9",
+  "guan": {
+    "loss_db": [
+      18,
+      30,
+      40
+    ],
+    "pulses_per_seed_point": 1000000,
+    "seed_count": 5,
+    "total_pulses": 15000000
+  },
+  "initial_dirty": false,
+  "input_files": {
+    "guan_parameter_mapping.csv": {
+      "sha256": "92a00ae01b815e7ffd14ccb02d35d06c34ad9d43d97c0442e96ce8c656ffbaa9",
+      "source": "C:\\Users\\javi\\Documents\\TFG\\qiskit-qkd\\artifacts\\final_tfg_experiments\\manifests\\guan_validation\\parameter_mapping.csv"
+    },
+    "guan_runner.py.txt": {
+      "sha256": "faed4fb0b622b089d7498d6269ff7b1005e0f9bbfdd272b48e7ba314a9c1e257",
+      "source": "C:\\Users\\javi\\Documents\\TFG\\qiskit-qkd\\scratch\\final_tfg_inputs\\experiments\\tfg\\external_validation_2\\runner.py"
+    },
+    "internal_configuration.py.txt": {
+      "sha256": "74310711725af4331c6502ab248105f1719b7b68213bbb02864d1b913e98fe4f",
+      "source": "C:\\Users\\javi\\Documents\\TFG\\qiskit-qkd\\scratch\\final_tfg_inputs\\experiments\\tfg\\configuration.py"
+    },
+    "internal_verification.py.txt": {
+      "sha256": "804a23ea9184ab8f9d930f5d3469f03795342f9f82c99ba3784b8e3c27ce4646",
+      "source": "C:\\Users\\javi\\Documents\\TFG\\qiskit-qkd\\scratch\\final_tfg_inputs\\experiments\\tfg\\internal_verification.py"
+    },
+    "supplementary_configuration.json": {
+      "sha256": "e85bd3a5d757fb1792e602c151a270f640d228241741179054e10a897526372b",
+      "source": "C:\\Users\\javi\\Documents\\TFG\\qiskit-qkd\\artifacts\\final_tfg_experiments\\manifests\\supplementary_audits\\configuration.json"
+    },
+    "zhao_parameter_mapping.csv": {
+      "sha256": "5535a43c231e5ee5814907c86af3f1c27f42c675d0dbcbe69691422971b681b7",
+      "source": "C:\\Users\\javi\\Documents\\TFG\\qiskit-qkd\\artifacts\\final_tfg_experiments\\manifests\\zhao_validation\\parameter_mapping.csv"
+    },
+    "zhao_runner.py.txt": {
+      "sha256": "a6e1bd2d15c9aa6ad222f60297acb19b919953115e716570a1abbeca4f07344f",
+      "source": "C:\\Users\\javi\\Documents\\TFG\\qiskit-qkd\\scratch\\final_tfg_inputs\\experiments\\tfg\\external_validation\\run_validation.py"
+    },
+    "zhao_scenario_article_scale.json": {
+      "sha256": "fb0bd5f5717bbe728326a2e1300604313ad2c7aad747e1e1fe198a7a088221ed",
+      "source": "C:\\Users\\javi\\Documents\\TFG\\qiskit-qkd\\artifacts\\final_tfg_experiments\\manifests\\zhao_validation\\scenario_article_scale.json"
+    },
+    "zhao_scenario_monte_carlo.json": {
+      "sha256": "bd94f43bfde56a08f094111e9602531a0f4afbb9ae8c14563ee971f11b356874",
+      "source": "C:\\Users\\javi\\Documents\\TFG\\qiskit-qkd\\artifacts\\final_tfg_experiments\\manifests\\zhao_validation\\scenario_monte_carlo.json"
+    }
+  },
+  "internal": {
+    "confidence_level": 0.95,
+    "decoy_pns_pulses_per_seed_case": 10000,
+    "e91_pulses_per_seed_case": 4096,
+    "intercept_pulses_per_seed_case": 4096,
+    "noise_pulses_per_seed_case": 4096,
+    "sample_sizes_bb84": [
+      256,
+      1024,
+      4096
+    ],
+    "source_mu": [
+      0.1,
+      0.5,
+      1.0
+    ],
+    "source_samples_per_seed_mu": 20000,
+    "timing_pulses_per_seed_case": 10000
+  },
+  "internal_result_manifest_sha256": "d13b6912bcbfe70ee37ea5d19851d6cf5ce398b0d58cf9b9b5519932106a5c9d",
+  "seeds_guan": [
+    104729,
+    130363,
+    155921,
+    181081,
+    206369
+  ],
+  "seeds_internal_and_zhao": [
+    104729,
+    130363,
+    155921,
+    181081,
+    206369,
+    231479,
+    256739,
+    281921,
+    307163,
+    332417,
+    357671,
+    382913,
+    408149,
+    433399,
+    458647,
+    483883,
+    509123,
+    534367,
+    559607,
+    584861
+  ],
+  "zhao": {
+    "pulses_per_seed": 250000,
+    "seed_count": 20,
+    "total_pulses": 5000000
+  }
+}

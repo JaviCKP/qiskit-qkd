@@ -1,0 +1,37 @@
+{
+  "adjusted_parameters": [],
+  "generator": "scratch\\final_tfg_inputs\\experiments\\tfg\\external_validation\\run_validation.py",
+  "paper_version": "quant-ph/0601168v2 (2006-10-12)",
+  "pulses_per_seed": 250000,
+  "python": "3.14.5 (tags/v3.14.5:5607950, May 10 2026, 10:43:50) [MSC v.1944 64 bit (AMD64)]",
+  "reference": "https://arxiv.org/abs/quant-ph/0601168",
+  "scenario_article_digest": "7a5cc9879d3044d612ab27f05cf204ab004139ee1804d7958376175a83cdb5fc",
+  "scenario_monte_carlo_digest": "8f6eefcd572bc2c82370b028beed71e7ca3f6de9231005bf53f8c44d5fbd8483",
+  "seeds": [
+    104729,
+    130363,
+    155921,
+    181081,
+    206369,
+    231479,
+    256739,
+    281921,
+    307163,
+    332417,
+    357671,
+    382913,
+    408149,
+    433399,
+    458647,
+    483883,
+    509123,
+    534367,
+    559607,
+    584861
+  ],
+  "total_monte_carlo_pulses": 5000000,
+  "uncertainty": {
+    "binomial": "pooled Wilson 95%",
+    "nonlinear": "mean across seeds, t 95%"
+  }
+}

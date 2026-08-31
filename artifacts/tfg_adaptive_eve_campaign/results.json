@@ -1,0 +1,672 @@
+{
+  "completed_steps": 1200,
+  "evaluation_agent_ids": [
+    "adaptive_frozen",
+    "fixed:no_attack",
+    "fixed:intercept_balanced",
+    "fixed:pns_full",
+    "random_uniform",
+    "public_heuristic"
+  ],
+  "evaluation_seed": 9107,
+  "evaluation_summary": [
+    {
+      "action_counts": {
+        "pns_camouflage": 61,
+        "pns_full": 25,
+        "pns_probe": 414
+      },
+      "agent_id": "adaptive_frozen",
+      "dominant_action": "pns_probe",
+      "episode_count": 50,
+      "eve_information_fraction_ci_lower": 0.19745631192939542,
+      "eve_information_fraction_ci_upper": 0.20895875991482085,
+      "eve_information_fraction_estimate": 0.20320753592210813,
+      "eve_information_fraction_n": 50,
+      "mean_reward_per_block_ci_lower": 0.197867463908309,
+      "mean_reward_per_block_ci_upper": 0.20928362173450993,
+      "mean_reward_per_block_estimate": 0.20357554282140947,
+      "mean_reward_per_block_n": 50,
+      "public_abort_fraction_ci_lower": 0.0,
+      "public_abort_fraction_ci_upper": 0.0,
+      "public_abort_fraction_estimate": 0.0,
+      "public_abort_fraction_n": 50
+    },
+    {
+      "action_counts": {
+        "no_attack": 500
+      },
+      "agent_id": "fixed:no_attack",
+      "dominant_action": "no_attack",
+      "episode_count": 50,
+      "eve_information_fraction_ci_lower": 0.0,
+      "eve_information_fraction_ci_upper": 0.0,
+      "eve_information_fraction_estimate": 0.0,
+      "eve_information_fraction_n": 50,
+      "mean_reward_per_block_ci_lower": -0.00026920197780255794,
+      "mean_reward_per_block_ci_upper": -8.057209584123013e-05,
+      "mean_reward_per_block_estimate": -0.00017488703682189404,
+      "mean_reward_per_block_n": 50,
+      "public_abort_fraction_ci_lower": 0.0,
+      "public_abort_fraction_ci_upper": 0.0,
+      "public_abort_fraction_estimate": 0.0,
+      "public_abort_fraction_n": 50
+    },
+    {
+      "action_counts": {
+        "intercept_balanced": 500
+      },
+      "agent_id": "fixed:intercept_balanced",
+      "dominant_action": "intercept_balanced",
+      "episode_count": 50,
+      "eve_information_fraction_ci_lower": 0.07235787873716805,
+      "eve_information_fraction_ci_upper": 0.07641150017393437,
+      "eve_information_fraction_estimate": 0.07438468945555121,
+      "eve_information_fraction_n": 50,
+      "mean_reward_per_block_ci_lower": 0.05502800423288226,
+      "mean_reward_per_block_ci_upper": 0.06828127713224504,
+      "mean_reward_per_block_estimate": 0.06165464068256365,
+      "mean_reward_per_block_n": 50,
+      "public_abort_fraction_ci_lower": -0.0020191504742584562,
+      "public_abort_fraction_ci_upper": 0.006019150474258456,
+      "public_abort_fraction_estimate": 0.002,
+      "public_abort_fraction_n": 50
+    },
+    {
+      "action_counts": {
+        "pns_full": 500
+      },
+      "agent_id": "fixed:pns_full",
+      "dominant_action": "pns_full",
+      "episode_count": 50,
+      "eve_information_fraction_ci_lower": 0.3438690355230157,
+      "eve_information_fraction_ci_upper": 0.3507062758319894,
+      "eve_information_fraction_estimate": 0.3472876556775025,
+      "eve_information_fraction_n": 50,
+      "mean_reward_per_block_ci_lower": 0.3436368613214424,
+      "mean_reward_per_block_ci_upper": 0.3504182050211358,
+      "mean_reward_per_block_estimate": 0.3470275331712891,
+      "mean_reward_per_block_n": 50,
+      "public_abort_fraction_ci_lower": 0.0,
+      "public_abort_fraction_ci_upper": 0.0,
+      "public_abort_fraction_estimate": 0.0,
+      "public_abort_fraction_n": 50
+    },
+    {
+      "action_counts": {
+        "intercept_aggressive": 74,
+        "intercept_balanced": 79,
+        "intercept_probe": 60,
+        "no_attack": 70,
+        "pns_camouflage": 75,
+        "pns_full": 63,
+        "pns_probe": 79
+      },
+      "agent_id": "random_uniform",
+      "dominant_action": "intercept_balanced",
+      "episode_count": 50,
+      "eve_information_fraction_ci_lower": 0.15264923794461993,
+      "eve_information_fraction_ci_upper": 0.17439712656914763,
+      "eve_information_fraction_estimate": 0.16352318225688378,
+      "eve_information_fraction_n": 50,
+      "mean_reward_per_block_ci_lower": 0.08432589267667284,
+      "mean_reward_per_block_ci_upper": 0.13416886710565476,
+      "mean_reward_per_block_estimate": 0.1092473798911638,
+      "mean_reward_per_block_n": 50,
+      "public_abort_fraction_ci_lower": 0.01633888444701037,
+      "public_abort_fraction_ci_upper": 0.04766111555298963,
+      "public_abort_fraction_estimate": 0.032,
+      "public_abort_fraction_n": 50
+    },
+    {
+      "action_counts": {
+        "no_attack": 70,
+        "pns_camouflage": 430
+      },
+      "agent_id": "public_heuristic",
+      "dominant_action": "pns_camouflage",
+      "episode_count": 50,
+      "eve_information_fraction_ci_lower": 0.29984930487297123,
+      "eve_information_fraction_ci_upper": 0.3160290291461916,
+      "eve_information_fraction_estimate": 0.3079391670095814,
+      "eve_information_fraction_n": 50,
+      "mean_reward_per_block_ci_lower": 0.3012218759339191,
+      "mean_reward_per_block_ci_upper": 0.3166441840565019,
+      "mean_reward_per_block_estimate": 0.3089330299952105,
+      "mean_reward_per_block_n": 50,
+      "public_abort_fraction_ci_lower": 0.0,
+      "public_abort_fraction_ci_upper": 0.0,
+      "public_abort_fraction_estimate": 0.0,
+      "public_abort_fraction_n": 50
+    }
+  ],
+  "learner_config": {
+    "abort_penalty_weight": 1.0,
+    "blocks": 10,
+    "critical_qber_ratio": 0.9,
+    "discount_factor": 0.8,
+    "exploration_decay": 0.995,
+    "gain_drop_penalty_weight": 0.2,
+    "gain_drop_tolerance": 0.1,
+    "information_reward_weight": 1.0,
+    "initial_exploration_rate": 0.9,
+    "learning_rate": 0.25,
+    "minimum_exploration_rate": 0.05,
+    "policy_seed": null,
+    "qber_risk_penalty_weight": 0.35,
+    "safe_qber_ratio": 0.6
+  },
+  "limitations": [
+    "The independent evaluation unit is one episode; its blocks are dependent.",
+    "The reward uses simulator-only EVE information during offline training.",
+    "One training seed and one declared weak-coherent scenario are studied.",
+    "The outputs are pedagogical diagnostics, not finite-key security bounds."
+  ],
+  "paired_differences": [
+    {
+      "baseline_id": "fixed:no_attack",
+      "ci_lower": 0.19801070156176576,
+      "ci_upper": 0.20949015815469696,
+      "estimate": 0.20375042985823136,
+      "metric": "mean_reward_per_block",
+      "n": 50
+    },
+    {
+      "baseline_id": "fixed:no_attack",
+      "ci_lower": 0.19745631192939542,
+      "ci_upper": 0.20895875991482085,
+      "estimate": 0.20320753592210813,
+      "metric": "eve_information_fraction",
+      "n": 50
+    },
+    {
+      "baseline_id": "fixed:no_attack",
+      "ci_lower": 0.0,
+      "ci_upper": 0.0,
+      "estimate": 0.0,
+      "metric": "public_abort_fraction",
+      "n": 50
+    },
+    {
+      "baseline_id": "fixed:intercept_balanced",
+      "ci_lower": 0.1325336208006166,
+      "ci_upper": 0.15130818347707503,
+      "estimate": 0.1419209021388458,
+      "metric": "mean_reward_per_block",
+      "n": 50
+    },
+    {
+      "baseline_id": "fixed:intercept_balanced",
+      "ci_lower": 0.122757009093427,
+      "ci_upper": 0.13488868383968683,
+      "estimate": 0.12882284646655692,
+      "metric": "eve_information_fraction",
+      "n": 50
+    },
+    {
+      "baseline_id": "fixed:intercept_balanced",
+      "ci_lower": -0.006019150474258456,
+      "ci_upper": 0.0020191504742584562,
+      "estimate": -0.002,
+      "metric": "public_abort_fraction",
+      "n": 50
+    },
+    {
+      "baseline_id": "fixed:pns_full",
+      "ci_lower": -0.1489592905854428,
+      "ci_upper": -0.1379446901143165,
+      "estimate": -0.14345199034987965,
+      "metric": "mean_reward_per_block",
+      "n": 50
+    },
+    {
+      "baseline_id": "fixed:pns_full",
+      "ci_lower": -0.14954181045093703,
+      "ci_upper": -0.1386184290598517,
+      "estimate": -0.14408011975539436,
+      "metric": "eve_information_fraction",
+      "n": 50
+    },
+    {
+      "baseline_id": "fixed:pns_full",
+      "ci_lower": 0.0,
+      "ci_upper": 0.0,
+      "estimate": 0.0,
+      "metric": "public_abort_fraction",
+      "n": 50
+    },
+    {
+      "baseline_id": "random_uniform",
+      "ci_lower": 0.06954744268488962,
+      "ci_upper": 0.11910888317560171,
+      "estimate": 0.09432816293024567,
+      "metric": "mean_reward_per_block",
+      "n": 50
+    },
+    {
+      "baseline_id": "random_uniform",
+      "ci_lower": 0.027439225050992097,
+      "ci_upper": 0.05192948227945657,
+      "estimate": 0.03968435366522433,
+      "metric": "eve_information_fraction",
+      "n": 50
+    },
+    {
+      "baseline_id": "random_uniform",
+      "ci_lower": -0.04766111555298963,
+      "ci_upper": -0.01633888444701037,
+      "estimate": -0.032,
+      "metric": "public_abort_fraction",
+      "n": 50
+    },
+    {
+      "baseline_id": "public_heuristic",
+      "ci_lower": -0.11523474832508009,
+      "ci_upper": -0.09548022602252192,
+      "estimate": -0.105357487173801,
+      "metric": "mean_reward_per_block",
+      "n": 50
+    },
+    {
+      "baseline_id": "public_heuristic",
+      "ci_lower": -0.1149730242059008,
+      "ci_upper": -0.09449023796904576,
+      "estimate": -0.10473163108747328,
+      "metric": "eve_information_fraction",
+      "n": 50
+    },
+    {
+      "baseline_id": "public_heuristic",
+      "ci_lower": 0.0,
+      "ci_upper": 0.0,
+      "estimate": 0.0,
+      "metric": "public_abort_fraction",
+      "n": 50
+    }
+  ],
+  "policy_digest": "882078acd6e61bde994faf8228b278fb0f80ee4f06ac52060de7dbf0be409d59",
+  "policy_states": [
+    {
+      "q_intercept_aggressive": 0.23773834193088583,
+      "q_intercept_balanced": 0.950010563722511,
+      "q_intercept_probe": 0.6151382690938315,
+      "q_no_attack": 0.5826550703022353,
+      "q_pns_camouflage": 1.0037865574386762,
+      "q_pns_full": 0.9687339723325576,
+      "q_pns_probe": 1.0272851869817394,
+      "selected_action": "pns_probe",
+      "selected_q_value": 1.0272851869817394,
+      "state": "qber:safe|gain:stable|source:weak_coherent",
+      "training_visits": 845
+    },
+    {
+      "q_intercept_aggressive": -0.0013406748536431284,
+      "q_intercept_balanced": 0.13009260467760206,
+      "q_intercept_probe": 0.15757526646766715,
+      "q_no_attack": 0.19340000999303253,
+      "q_pns_camouflage": 1.179306413661727,
+      "q_pns_full": 0.4433124843704298,
+      "q_pns_probe": 0.6490396514511579,
+      "selected_action": "pns_camouflage",
+      "selected_q_value": 1.179306413661727,
+      "state": "qber:unknown|gain:unknown|source:weak_coherent",
+      "training_visits": 120
+    },
+    {
+      "q_intercept_aggressive": -0.10989579484439237,
+      "q_intercept_balanced": 0.5532495511866061,
+      "q_intercept_probe": 0.5439462683341278,
+      "q_no_attack": 0.0,
+      "q_pns_camouflage": 0.7705358101878691,
+      "q_pns_full": 0.2031601781595383,
+      "q_pns_probe": 1.0345962336919132,
+      "selected_action": "pns_probe",
+      "selected_q_value": 1.0345962336919132,
+      "state": "qber:safe|gain:unknown|source:weak_coherent",
+      "training_visits": 117
+    },
+    {
+      "q_intercept_aggressive": 0.0,
+      "q_intercept_balanced": -0.0630680184387376,
+      "q_intercept_probe": 0.2501035816389935,
+      "q_no_attack": 0.0,
+      "q_pns_camouflage": 0.3712491509632164,
+      "q_pns_full": 1.2563791092585315,
+      "q_pns_probe": 0.04421768707482993,
+      "selected_action": "pns_full",
+      "selected_q_value": 1.2563791092585315,
+      "state": "qber:safe|gain:up|source:weak_coherent",
+      "training_visits": 58
+    },
+    {
+      "q_intercept_aggressive": 0.0,
+      "q_intercept_balanced": 0.11864443582980988,
+      "q_intercept_probe": 0.0,
+      "q_no_attack": 0.0,
+      "q_pns_camouflage": 1.1499035111707507,
+      "q_pns_full": 0.09550046992481202,
+      "q_pns_probe": 0.0,
+      "selected_action": "pns_camouflage",
+      "selected_q_value": 1.1499035111707507,
+      "state": "qber:safe|gain:down|source:weak_coherent",
+      "training_visits": 33
+    },
+    {
+      "q_intercept_aggressive": 0.22778995614902128,
+      "q_intercept_balanced": 0.013986013986013986,
+      "q_intercept_probe": 0.0,
+      "q_no_attack": 0.04311149569513911,
+      "q_pns_camouflage": 0.0888594436911952,
+      "q_pns_full": 0.0,
+      "q_pns_probe": 0.9416970231364146,
+      "selected_action": "pns_probe",
+      "selected_q_value": 0.9416970231364146,
+      "state": "qber:watch|gain:stable|source:weak_coherent",
+      "training_visits": 14
+    },
+    {
+      "q_intercept_aggressive": 0.08138741115553358,
+      "q_intercept_balanced": 0.0,
+      "q_intercept_probe": 0.0,
+      "q_no_attack": 0.4286993386733762,
+      "q_pns_camouflage": 0.0,
+      "q_pns_full": 0.0,
+      "q_pns_probe": 0.0,
+      "selected_action": "no_attack",
+      "selected_q_value": 0.4286993386733762,
+      "state": "qber:aborted|gain:stable|source:weak_coherent",
+      "training_visits": 5
+    },
+    {
+      "q_intercept_aggressive": 0.0,
+      "q_intercept_balanced": 0.3944182576366846,
+      "q_intercept_probe": 0.0,
+      "q_no_attack": 0.0,
+      "q_pns_camouflage": 0.0,
+      "q_pns_full": 0.0,
+      "q_pns_probe": 0.0,
+      "selected_action": "intercept_balanced",
+      "selected_q_value": 0.3944182576366846,
+      "state": "qber:critical|gain:stable|source:weak_coherent",
+      "training_visits": 4
+    },
+    {
+      "q_intercept_aggressive": -0.026866559412671097,
+      "q_intercept_balanced": 0.0,
+      "q_intercept_probe": 0.0,
+      "q_no_attack": 0.3941202279336384,
+      "q_pns_camouflage": 0.0,
+      "q_pns_full": 0.0,
+      "q_pns_probe": 0.0,
+      "selected_action": "no_attack",
+      "selected_q_value": 0.3941202279336384,
+      "state": "qber:watch|gain:unknown|source:weak_coherent",
+      "training_visits": 3
+    },
+    {
+      "q_intercept_aggressive": 0.0,
+      "q_intercept_balanced": 0.0,
+      "q_intercept_probe": 0.0,
+      "q_no_attack": 0.0,
+      "q_pns_camouflage": 0.0,
+      "q_pns_full": 0.20265013843012777,
+      "q_pns_probe": 0.0,
+      "selected_action": "pns_full",
+      "selected_q_value": 0.20265013843012777,
+      "state": "qber:watch|gain:up|source:weak_coherent",
+      "training_visits": 1
+    }
+  ],
+  "profile": {
+    "blocks_per_episode": 10,
+    "evaluation_episodes": 50,
+    "name": "thesis",
+    "pulses": 512,
+    "training_episodes": 120
+  },
+  "provenance": {
+    "command": [
+      "C:\\Users\\javi\\Documents\\TFG\\qiskit-qkd\\.venv\\Scripts\\python.exe",
+      "C:\\Users\\javi\\Documents\\TFG\\qiskit-qkd\\experiments\\tfg\\adaptive_eve_campaign.py",
+      "--profile",
+      "thesis",
+      "--output-dir",
+      "artifacts/tfg_adaptive_eve_campaign",
+      "--allow-source-dirty"
+    ],
+    "commit": "027baa349af8b93b80b74bbbd89186542df565f9",
+    "dirty": true,
+    "dirty_paths": [
+      " M README.md",
+      " M examples/README.md",
+      " M panel/README.md",
+      " M panel/api/app.py",
+      " M panel/api/costs.py",
+      " M panel/api/jobs.py",
+      " M panel/api/limits.py",
+      " M panel/api/models.py",
+      " M panel/api/routes/runs.py",
+      " M panel/api/runtime.py",
+      " M panel/web/components.json",
+      " M panel/web/e2e/panel.spec.ts",
+      " M panel/web/eslint.config.js",
+      " M panel/web/package-lock.json",
+      " M panel/web/package.json",
+      " D panel/web/postcss.config.js",
+      " M panel/web/src/App.test.tsx",
+      " M panel/web/src/api/client.test.ts",
+      " M panel/web/src/api/client.ts",
+      " M panel/web/src/api/schema.ts",
+      " M panel/web/src/app/PanelShell.tsx",
+      " D panel/web/src/components/ui.test.tsx",
+      " D panel/web/src/components/ui.tsx",
+      "D  panel/web/src/features/curves/CurveRecipeBar.tsx",
+      " M panel/web/src/features/curves/CurvesView.test.tsx",
+      " M panel/web/src/features/curves/CurvesView.tsx",
+      " M panel/web/src/features/designer/FocusedInspector.tsx",
+      " M panel/web/src/features/designer/fieldControls.tsx",
+      " M panel/web/src/features/designer/fieldVisibility.ts",
+      " M panel/web/src/features/designer/scenarioStore.ts",
+      " M panel/web/src/features/dynamics/TemporalPatternBuilder.tsx",
+      " M panel/web/src/features/experiment/ExperimentHeader.tsx",
+      " M panel/web/src/features/experiment/ExperimentWorkspace.tsx",
+      " M panel/web/src/features/experiment/PhysicalFlowBuilder.tsx",
+      " M panel/web/src/features/experiment/WorkflowStepper.tsx",
+      " M panel/web/src/features/lab/LinkCockpit.tsx",
+      " M panel/web/src/features/lab/MediumGallery.tsx",
+      " M panel/web/src/features/library/LibraryView.test.tsx",
+      " M panel/web/src/features/library/LibraryView.tsx",
+      " M panel/web/src/features/results/ExecutionPolling.test.tsx",
+      " M panel/web/src/features/results/ExecutionView.test.tsx",
+      " M panel/web/src/features/results/ExecutionView.tsx",
+      " M panel/web/src/features/results/QuickAnalysis.tsx",
+      " M panel/web/src/features/results/StructuredResultViews.tsx",
+      " M panel/web/src/index.css",
+      " M panel/web/src/lib/plot.tsx",
+      " M panel/web/src/lib/resultStorage.test.ts",
+      " M panel/web/src/lib/resultStorage.ts",
+      " D panel/web/tailwind.config.js",
+      " M panel/web/vite.config.ts",
+      " M tests/panel_api/test_costs.py",
+      " M tests/panel_api/test_jobs.py",
+      "?? artifacts/",
+      "?? docs/adaptive_eve.md",
+      "?? examples/bb84_adaptive_eve.py",
+      "?? examples/bb84_adaptive_eve_study.py",
+      "?? experiments/tfg/",
+      "?? panel/api/routes/adaptive_eve_studies.py",
+      "?? panel/web/.shadcn-backup/",
+      "?? panel/web/src/components/panel.test.tsx",
+      "?? panel/web/src/components/panel.tsx",
+      "?? panel/web/src/components/ui/",
+      "?? panel/web/src/features/dynamics/TemporalPatternBuilder.test.tsx",
+      "?? panel/web/src/features/results/AdaptiveEveResultView.test.tsx",
+      "?? panel/web/src/features/results/AdaptiveEveResultView.tsx",
+      "?? panel/web/src/features/results/AdaptiveEveStudyConfig.tsx",
+      "?? panel/web/src/features/results/AdaptiveEveStudyResultView.test.tsx",
+      "?? panel/web/src/features/results/AdaptiveEveStudyResultView.tsx",
+      "?? panel/web/src/features/results/StudyComparisonPlot.tsx",
+      "?? panel/web/src/features/results/adaptiveEveStudyConfigModel.test.ts",
+      "?? panel/web/src/features/results/adaptiveEveStudyConfigModel.ts",
+      "?? panel/web/src/features/results/adaptiveEveStudyResult.test.ts",
+      "?? panel/web/src/features/results/adaptiveEveStudyResult.ts",
+      "?? src/qiskit_qkd/adaptive/",
+      "?? tests/panel_api/test_adaptive_eve_runs.py",
+      "?? tests/panel_api/test_adaptive_eve_studies.py",
+      "?? tests/test_adaptive_eve.py",
+      "?? tests/test_adaptive_eve_study.py",
+      "?? tests/test_external_validation.py",
+      "?? tests/test_external_validation_2.py",
+      "?? tests/test_tfg_adaptive_eve_campaign.py",
+      "?? tests/test_tfg_experiments.py",
+      "?? tests/test_tfg_exploratory_campaign.py"
+    ],
+    "generator": "C:\\Users\\javi\\Documents\\TFG\\qiskit-qkd\\experiments\\tfg\\adaptive_eve_campaign.py",
+    "generator_sha256": "47f85c601d4c3ced02bb39846538f45cadb624111458219a0b372d31e29100aa",
+    "python": "3.14.5 (tags/v3.14.5:5607950, May 10 2026, 10:43:50) [MSC v.1944 64 bit (AMD64)]",
+    "simulator_source_dirty": true,
+    "simulator_source_dirty_paths": [
+      "?? src/qiskit_qkd/adaptive/"
+    ],
+    "versions": {
+      "matplotlib": "3.11.1",
+      "qiskit": "2.5.1",
+      "qiskit-aer": "0.17.2",
+      "qiskit-qkd": "0.1.dev29+gfe47075.d20260815"
+    }
+  },
+  "scenario": {
+    "channel": {
+      "atmospheric_extinction_db_km": 0.0,
+      "attenuation_db_km": 0.2,
+      "background_count_rate_hz": 0.0,
+      "beam_divergence_rad": 0.0,
+      "chromatic_dispersion_ps_nm_km": 0.0,
+      "classical_channel_power_mw": 0.0,
+      "depolarizing_probability": 0.0,
+      "distance_km": 0.0,
+      "fixed_loss_db": 0.0,
+      "kind": "ideal",
+      "pdl_axis_basis": "Z",
+      "pdl_axis_bit": 0,
+      "phase_damping_probability": 0.0,
+      "pmd_coefficient_ps_sqrt_km": 0.0,
+      "pointing_jitter_rad": 0.0,
+      "polarization_dependent_loss_db": 0.0,
+      "polarization_rotation_y_rad": 0.0,
+      "polarization_rotation_z_rad": 0.0,
+      "raman_coefficient_hz_mw_km": 0.0,
+      "raman_filter_isolation_db": 0.0,
+      "receiver_aperture_m": 0.5,
+      "scintillation_sigma": 0.0,
+      "source_spectral_width_nm": 0.0,
+      "transmitter_aperture_m": 0.1,
+      "underwater_extinction_m_inv": 0.0,
+      "underwater_scattering_broadening_ns_per_m": 0.0,
+      "wavelength_nm": 850.0
+    },
+    "clock_rate_hz": 1000000.0,
+    "detector": {
+      "afterpulse_probability": 0.0,
+      "dark_count_rate_hz": 0.0,
+      "dead_time_s": 0.0,
+      "double_click_policy": "discard",
+      "efficiency": 1.0,
+      "gate_width_s": 1e-09,
+      "kind": "ideal",
+      "readout_error_probability": 0.0
+    },
+    "dynamic": {
+      "parameter_schedules": []
+    },
+    "e91": {
+      "alice_angles_rad": [
+        0.0,
+        1.5707963267948966
+      ],
+      "bell_state": "psi_minus",
+      "bob_angles_rad": [
+        0.7853981633974483,
+        -0.7853981633974483,
+        0.0
+      ],
+      "bob_key_bit_flip": true,
+      "chsh_estimation_enabled": true,
+      "chsh_terms": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          -1
+        ]
+      ],
+      "key_setting_pairs": [
+        [
+          0,
+          2
+        ]
+      ]
+    },
+    "eavesdropper": {
+      "intercept_probability": 0.0,
+      "kind": "none",
+      "pns_block_single_photon_probability": 0.0,
+      "pns_split_probability": 1.0
+    },
+    "event_sample_size": 0,
+    "metadata": {},
+    "post_processing": {
+      "decoy_security_estimation_enabled": true,
+      "decoy_security_method": "vacuum_weak_asymptotic",
+      "error_correction_efficiency": 1.0,
+      "privacy_amplification_enabled": false,
+      "qber_abort_threshold": 0.11,
+      "qber_sample_fraction": 0.5,
+      "reconciliation_block_size": 8,
+      "sifting_enabled": true
+    },
+    "protocol": {
+      "basis_choices": [
+        "Z",
+        "X"
+      ],
+      "name": "bb84"
+    },
+    "pulses": 512,
+    "schema_version": 2,
+    "seed": 20260831,
+    "source": {
+      "decoy_intensities": [],
+      "emission_probability": 1.0,
+      "kind": "weak_coherent",
+      "mean_photon_number": 0.8,
+      "preparation_error_probability": 0.0
+    },
+    "store_full_event_log": false,
+    "timing": {
+      "clock_drift_ppm": 0.0,
+      "clock_offset_s": 0.0,
+      "jitter_std_s": 0.0,
+      "propagation_delay_s": 0.0,
+      "slot_assignment_policy": "discard"
+    }
+  },
+  "scenario_digest": "5cfe7fe81d506dfd404c917e199adbeba4c8e4611ec54b651b43c45f26f9fcea",
+  "schema_version": 1,
+  "training_episodes": 120,
+  "training_seed": 3101
+}

@@ -1,0 +1,101 @@
+backend,case,errors,experiment,parameter,prediction,pulses,qber,repetition,seed,sifted,value
+QiskitSamplerBackend,despolarización,211,exp04_ruido_cuantico_suplementario,channel.depolarizing_probability,0.1,4096,0.10645812310797174,0,104729,1982,0.2
+QiskitSamplerBackend,despolarización,222,exp04_ruido_cuantico_suplementario,channel.depolarizing_probability,0.1,4096,0.10437235543018336,1,130363,2127,0.2
+QiskitSamplerBackend,despolarización,209,exp04_ruido_cuantico_suplementario,channel.depolarizing_probability,0.1,4096,0.10398009950248756,2,155921,2010,0.2
+QiskitSamplerBackend,despolarización,212,exp04_ruido_cuantico_suplementario,channel.depolarizing_probability,0.1,4096,0.10301263362487852,3,181081,2058,0.2
+QiskitSamplerBackend,despolarización,214,exp04_ruido_cuantico_suplementario,channel.depolarizing_probability,0.1,4096,0.10552268244575937,4,206369,2028,0.2
+QiskitSamplerBackend,despolarización,190,exp04_ruido_cuantico_suplementario,channel.depolarizing_probability,0.1,4096,0.0913900913900914,5,231479,2079,0.2
+QiskitSamplerBackend,despolarización,177,exp04_ruido_cuantico_suplementario,channel.depolarizing_probability,0.1,4096,0.08608949416342412,6,256739,2056,0.2
+QiskitSamplerBackend,despolarización,194,exp04_ruido_cuantico_suplementario,channel.depolarizing_probability,0.1,4096,0.09580246913580247,7,281921,2025,0.2
+QiskitSamplerBackend,despolarización,179,exp04_ruido_cuantico_suplementario,channel.depolarizing_probability,0.1,4096,0.08564593301435407,8,307163,2090,0.2
+QiskitSamplerBackend,despolarización,178,exp04_ruido_cuantico_suplementario,channel.depolarizing_probability,0.1,4096,0.08725490196078431,9,332417,2040,0.2
+QiskitSamplerBackend,despolarización,199,exp04_ruido_cuantico_suplementario,channel.depolarizing_probability,0.1,4096,0.09632139399806389,10,357671,2066,0.2
+QiskitSamplerBackend,despolarización,192,exp04_ruido_cuantico_suplementario,channel.depolarizing_probability,0.1,4096,0.09547488811536549,11,382913,2011,0.2
+QiskitSamplerBackend,despolarización,188,exp04_ruido_cuantico_suplementario,channel.depolarizing_probability,0.1,4096,0.09117361784675072,12,408149,2062,0.2
+QiskitSamplerBackend,despolarización,191,exp04_ruido_cuantico_suplementario,channel.depolarizing_probability,0.1,4096,0.09348996573666177,13,433399,2043,0.2
+QiskitSamplerBackend,despolarización,243,exp04_ruido_cuantico_suplementario,channel.depolarizing_probability,0.1,4096,0.11739130434782609,14,458647,2070,0.2
+QiskitSamplerBackend,despolarización,220,exp04_ruido_cuantico_suplementario,channel.depolarizing_probability,0.1,4096,0.1066925315227934,15,483883,2062,0.2
+QiskitSamplerBackend,despolarización,135,exp04_ruido_cuantico_suplementario,channel.depolarizing_probability,0.1,4096,0.06437768240343347,16,509123,2097,0.2
+QiskitSamplerBackend,despolarización,255,exp04_ruido_cuantico_suplementario,channel.depolarizing_probability,0.1,4096,0.12586377097729518,17,534367,2026,0.2
+QiskitSamplerBackend,despolarización,222,exp04_ruido_cuantico_suplementario,channel.depolarizing_probability,0.1,4096,0.1106679960119641,18,559607,2006,0.2
+QiskitSamplerBackend,despolarización,227,exp04_ruido_cuantico_suplementario,channel.depolarizing_probability,0.1,4096,0.11094819159335288,19,584861,2046,0.2
+QiskitSamplerBackend,amortiguamiento de fase,90,exp04_ruido_cuantico_suplementario,channel.phase_damping_probability,0.04999999999999999,4096,0.045408678102926335,0,104729,1982,0.36
+QiskitSamplerBackend,amortiguamiento de fase,111,exp04_ruido_cuantico_suplementario,channel.phase_damping_probability,0.04999999999999999,4096,0.05218617771509168,1,130363,2127,0.36
+QiskitSamplerBackend,amortiguamiento de fase,89,exp04_ruido_cuantico_suplementario,channel.phase_damping_probability,0.04999999999999999,4096,0.044278606965174126,2,155921,2010,0.36
+QiskitSamplerBackend,amortiguamiento de fase,95,exp04_ruido_cuantico_suplementario,channel.phase_damping_probability,0.04999999999999999,4096,0.04616132167152575,3,181081,2058,0.36
+QiskitSamplerBackend,amortiguamiento de fase,102,exp04_ruido_cuantico_suplementario,channel.phase_damping_probability,0.04999999999999999,4096,0.05029585798816568,4,206369,2028,0.36
+QiskitSamplerBackend,amortiguamiento de fase,106,exp04_ruido_cuantico_suplementario,channel.phase_damping_probability,0.04999999999999999,4096,0.05098605098605099,5,231479,2079,0.36
+QiskitSamplerBackend,amortiguamiento de fase,75,exp04_ruido_cuantico_suplementario,channel.phase_damping_probability,0.04999999999999999,4096,0.036478599221789886,6,256739,2056,0.36
+QiskitSamplerBackend,amortiguamiento de fase,96,exp04_ruido_cuantico_suplementario,channel.phase_damping_probability,0.04999999999999999,4096,0.047407407407407405,7,281921,2025,0.36
+QiskitSamplerBackend,amortiguamiento de fase,77,exp04_ruido_cuantico_suplementario,channel.phase_damping_probability,0.04999999999999999,4096,0.03684210526315789,8,307163,2090,0.36
+QiskitSamplerBackend,amortiguamiento de fase,74,exp04_ruido_cuantico_suplementario,channel.phase_damping_probability,0.04999999999999999,4096,0.03627450980392157,9,332417,2040,0.36
+QiskitSamplerBackend,amortiguamiento de fase,89,exp04_ruido_cuantico_suplementario,channel.phase_damping_probability,0.04999999999999999,4096,0.043078412391093904,10,357671,2066,0.36
+QiskitSamplerBackend,amortiguamiento de fase,96,exp04_ruido_cuantico_suplementario,channel.phase_damping_probability,0.04999999999999999,4096,0.047737444057682744,11,382913,2011,0.36
+QiskitSamplerBackend,amortiguamiento de fase,92,exp04_ruido_cuantico_suplementario,channel.phase_damping_probability,0.04999999999999999,4096,0.0446168768186227,12,408149,2062,0.36
+QiskitSamplerBackend,amortiguamiento de fase,112,exp04_ruido_cuantico_suplementario,channel.phase_damping_probability,0.04999999999999999,4096,0.0548213411649535,13,433399,2043,0.36
+QiskitSamplerBackend,amortiguamiento de fase,118,exp04_ruido_cuantico_suplementario,channel.phase_damping_probability,0.04999999999999999,4096,0.057004830917874394,14,458647,2070,0.36
+QiskitSamplerBackend,amortiguamiento de fase,103,exp04_ruido_cuantico_suplementario,channel.phase_damping_probability,0.04999999999999999,4096,0.04995150339476237,15,483883,2062,0.36
+QiskitSamplerBackend,amortiguamiento de fase,67,exp04_ruido_cuantico_suplementario,channel.phase_damping_probability,0.04999999999999999,4096,0.03195040534096328,16,509123,2097,0.36
+QiskitSamplerBackend,amortiguamiento de fase,109,exp04_ruido_cuantico_suplementario,channel.phase_damping_probability,0.04999999999999999,4096,0.05380059230009872,17,534367,2026,0.36
+QiskitSamplerBackend,amortiguamiento de fase,92,exp04_ruido_cuantico_suplementario,channel.phase_damping_probability,0.04999999999999999,4096,0.045862412761714856,18,559607,2006,0.36
+QiskitSamplerBackend,amortiguamiento de fase,87,exp04_ruido_cuantico_suplementario,channel.phase_damping_probability,0.04999999999999999,4096,0.04252199413489736,19,584861,2046,0.36
+QiskitSamplerBackend,error de lectura,302,exp04_ruido_cuantico_suplementario,detector.readout_error_probability,0.15,4096,0.15237134207870837,0,104729,1982,0.15
+QiskitSamplerBackend,error de lectura,355,exp04_ruido_cuantico_suplementario,detector.readout_error_probability,0.15,4096,0.16690173953925716,1,130363,2127,0.15
+QiskitSamplerBackend,error de lectura,295,exp04_ruido_cuantico_suplementario,detector.readout_error_probability,0.15,4096,0.14676616915422885,2,155921,2010,0.15
+QiskitSamplerBackend,error de lectura,378,exp04_ruido_cuantico_suplementario,detector.readout_error_probability,0.15,4096,0.1836734693877551,3,181081,2058,0.15
+QiskitSamplerBackend,error de lectura,303,exp04_ruido_cuantico_suplementario,detector.readout_error_probability,0.15,4096,0.14940828402366865,4,206369,2028,0.15
+QiskitSamplerBackend,error de lectura,302,exp04_ruido_cuantico_suplementario,detector.readout_error_probability,0.15,4096,0.14526214526214526,5,231479,2079,0.15
+QiskitSamplerBackend,error de lectura,305,exp04_ruido_cuantico_suplementario,detector.readout_error_probability,0.15,4096,0.14834630350194553,6,256739,2056,0.15
+QiskitSamplerBackend,error de lectura,363,exp04_ruido_cuantico_suplementario,detector.readout_error_probability,0.15,4096,0.17925925925925926,7,281921,2025,0.15
+QiskitSamplerBackend,error de lectura,271,exp04_ruido_cuantico_suplementario,detector.readout_error_probability,0.15,4096,0.12966507177033493,8,307163,2090,0.15
+QiskitSamplerBackend,error de lectura,291,exp04_ruido_cuantico_suplementario,detector.readout_error_probability,0.15,4096,0.1426470588235294,9,332417,2040,0.15
+QiskitSamplerBackend,error de lectura,309,exp04_ruido_cuantico_suplementario,detector.readout_error_probability,0.15,4096,0.14956437560503388,10,357671,2066,0.15
+QiskitSamplerBackend,error de lectura,287,exp04_ruido_cuantico_suplementario,detector.readout_error_probability,0.15,4096,0.1427150671307807,11,382913,2011,0.15
+QiskitSamplerBackend,error de lectura,295,exp04_ruido_cuantico_suplementario,detector.readout_error_probability,0.15,4096,0.14306498545101842,12,408149,2062,0.15
+QiskitSamplerBackend,error de lectura,325,exp04_ruido_cuantico_suplementario,detector.readout_error_probability,0.15,4096,0.15907978463044542,13,433399,2043,0.15
+QiskitSamplerBackend,error de lectura,331,exp04_ruido_cuantico_suplementario,detector.readout_error_probability,0.15,4096,0.15990338164251208,14,458647,2070,0.15
+QiskitSamplerBackend,error de lectura,376,exp04_ruido_cuantico_suplementario,detector.readout_error_probability,0.15,4096,0.18234723569350145,15,483883,2062,0.15
+QiskitSamplerBackend,error de lectura,385,exp04_ruido_cuantico_suplementario,detector.readout_error_probability,0.15,4096,0.18359561278016215,16,509123,2097,0.15
+QiskitSamplerBackend,error de lectura,317,exp04_ruido_cuantico_suplementario,detector.readout_error_probability,0.15,4096,0.1564659427443238,17,534367,2026,0.15
+QiskitSamplerBackend,error de lectura,321,exp04_ruido_cuantico_suplementario,detector.readout_error_probability,0.15,4096,0.1600199401794616,18,559607,2006,0.15
+QiskitSamplerBackend,error de lectura,257,exp04_ruido_cuantico_suplementario,detector.readout_error_probability,0.15,4096,0.12561094819159335,19,584861,2046,0.15
+QiskitSamplerBackend,rotación Ry,199,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_y_rad,0.08733219254516084,4096,0.10040363269424823,0,104729,1982,0.6
+QiskitSamplerBackend,rotación Ry,195,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_y_rad,0.08733219254516084,4096,0.09167842031029619,1,130363,2127,0.6
+QiskitSamplerBackend,rotación Ry,169,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_y_rad,0.08733219254516084,4096,0.08407960199004975,2,155921,2010,0.6
+QiskitSamplerBackend,rotación Ry,168,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_y_rad,0.08733219254516084,4096,0.08163265306122448,3,181081,2058,0.6
+QiskitSamplerBackend,rotación Ry,164,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_y_rad,0.08733219254516084,4096,0.08086785009861933,4,206369,2028,0.6
+QiskitSamplerBackend,rotación Ry,164,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_y_rad,0.08733219254516084,4096,0.07888407888407889,5,231479,2079,0.6
+QiskitSamplerBackend,rotación Ry,183,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_y_rad,0.08733219254516084,4096,0.08900778210116732,6,256739,2056,0.6
+QiskitSamplerBackend,rotación Ry,179,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_y_rad,0.08733219254516084,4096,0.08839506172839506,7,281921,2025,0.6
+QiskitSamplerBackend,rotación Ry,178,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_y_rad,0.08733219254516084,4096,0.08516746411483253,8,307163,2090,0.6
+QiskitSamplerBackend,rotación Ry,186,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_y_rad,0.08733219254516084,4096,0.09117647058823529,9,332417,2040,0.6
+QiskitSamplerBackend,rotación Ry,192,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_y_rad,0.08733219254516084,4096,0.09293320425943853,10,357671,2066,0.6
+QiskitSamplerBackend,rotación Ry,176,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_y_rad,0.08733219254516084,4096,0.08751864743908504,11,382913,2011,0.6
+QiskitSamplerBackend,rotación Ry,186,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_y_rad,0.08733219254516084,4096,0.09020368574199807,12,408149,2062,0.6
+QiskitSamplerBackend,rotación Ry,197,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_y_rad,0.08733219254516084,4096,0.09642682329907,13,433399,2043,0.6
+QiskitSamplerBackend,rotación Ry,197,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_y_rad,0.08733219254516084,4096,0.09516908212560386,14,458647,2070,0.6
+QiskitSamplerBackend,rotación Ry,192,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_y_rad,0.08733219254516084,4096,0.09311348205625607,15,483883,2062,0.6
+QiskitSamplerBackend,rotación Ry,192,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_y_rad,0.08733219254516084,4096,0.09155937052932761,16,509123,2097,0.6
+QiskitSamplerBackend,rotación Ry,182,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_y_rad,0.08733219254516084,4096,0.08983218163869694,17,534367,2026,0.6
+QiskitSamplerBackend,rotación Ry,184,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_y_rad,0.08733219254516084,4096,0.09172482552342971,18,559607,2006,0.6
+QiskitSamplerBackend,rotación Ry,188,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_y_rad,0.08733219254516084,4096,0.09188660801564028,19,584861,2046,0.6
+QiskitSamplerBackend,rotación Rz,159,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_z_rad,0.07582332266320865,4096,0.08022199798183653,0,104729,1982,0.8
+QiskitSamplerBackend,rotación Rz,184,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_z_rad,0.07582332266320865,4096,0.08650681711330513,1,130363,2127,0.8
+QiskitSamplerBackend,rotación Rz,136,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_z_rad,0.07582332266320865,4096,0.06766169154228856,2,155921,2010,0.8
+QiskitSamplerBackend,rotación Rz,143,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_z_rad,0.07582332266320865,4096,0.06948493683187561,3,181081,2058,0.8
+QiskitSamplerBackend,rotación Rz,127,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_z_rad,0.07582332266320865,4096,0.0626232741617357,4,206369,2028,0.8
+QiskitSamplerBackend,rotación Rz,153,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_z_rad,0.07582332266320865,4096,0.0735930735930736,5,231479,2079,0.8
+QiskitSamplerBackend,rotación Rz,155,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_z_rad,0.07582332266320865,4096,0.07538910505836575,6,256739,2056,0.8
+QiskitSamplerBackend,rotación Rz,160,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_z_rad,0.07582332266320865,4096,0.07901234567901234,7,281921,2025,0.8
+QiskitSamplerBackend,rotación Rz,155,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_z_rad,0.07582332266320865,4096,0.07416267942583732,8,307163,2090,0.8
+QiskitSamplerBackend,rotación Rz,167,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_z_rad,0.07582332266320865,4096,0.08186274509803922,9,332417,2040,0.8
+QiskitSamplerBackend,rotación Rz,164,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_z_rad,0.07582332266320865,4096,0.07938044530493708,10,357671,2066,0.8
+QiskitSamplerBackend,rotación Rz,159,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_z_rad,0.07582332266320865,4096,0.07906514172053705,11,382913,2011,0.8
+QiskitSamplerBackend,rotación Rz,161,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_z_rad,0.07582332266320865,4096,0.07807953443258972,12,408149,2062,0.8
+QiskitSamplerBackend,rotación Rz,172,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_z_rad,0.07582332266320865,4096,0.08418991678903573,13,433399,2043,0.8
+QiskitSamplerBackend,rotación Rz,165,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_z_rad,0.07582332266320865,4096,0.07971014492753623,14,458647,2070,0.8
+QiskitSamplerBackend,rotación Rz,168,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_z_rad,0.07582332266320865,4096,0.08147429679922405,15,483883,2062,0.8
+QiskitSamplerBackend,rotación Rz,166,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_z_rad,0.07582332266320865,4096,0.07916070577014783,16,509123,2097,0.8
+QiskitSamplerBackend,rotación Rz,144,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_z_rad,0.07582332266320865,4096,0.07107601184600197,17,534367,2026,0.8
+QiskitSamplerBackend,rotación Rz,149,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_z_rad,0.07582332266320865,4096,0.07427716849451645,18,559607,2006,0.8
+QiskitSamplerBackend,rotación Rz,166,exp04_ruido_cuantico_suplementario,channel.polarization_rotation_z_rad,0.07582332266320865,4096,0.08113391984359726,19,584861,2046,0.8

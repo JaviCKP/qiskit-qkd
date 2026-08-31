@@ -1,0 +1,611 @@
+"""Partial multi-point external validation against Guan et al. (2026)."""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+import math
+import os
+import sys
+from collections import defaultdict
+from pathlib import Path
+from typing import Any
+
+from qiskit_qkd import (
+    BB84Protocol,
+    ChannelConfig,
+    DecoyIntensity,
+    DetectorConfig,
+    PostProcessingConfig,
+    Scenario,
+    SourceConfig,
+)
+from qiskit_qkd.analysis import (
+    extract_authoritative_metrics,
+    observed_metric_rows_from_results,
+)
+from qiskit_qkd.experiments import write_artifact
+
+PAPER_URL = "https://doi.org/10.1364/OE.593410"
+PAPER_TITLE = "Field-trial quantum key distribution with qubit-based frame synchronization"
+CLOCK_RATE_HZ = 100_000_000.0
+DETECTOR_EFFICIENCY = 0.60
+DARK_COUNT_RATE_HZ = 40.0
+DEAD_TIME_S = 40e-9
+GATE_WIDTH_S = 10e-9
+DEFAULT_PULSES_PER_SEED = 1_000_000
+DEFAULT_SEEDS = (104729, 130363, 155921, 181081, 206369)
+DEFAULT_OUTPUT = Path(__file__).resolve().parent
+
+PUBLISHED_POINTS: tuple[dict[str, Any], ...] = (
+    {
+        "loss_db": 18.0,
+        "mu": 0.466,
+        "nu": 0.127,
+        "p_mu": 0.761,
+        "p_nu": 0.239,
+        "p_z": 0.935,
+        "duration_s": 145.5,
+        "random_fraction": 7 / 8,
+        "signal_z": 9_157_392,
+        "signal_z_errors": 84_469,
+        "signal_x": 735_824,
+        "signal_x_errors": 6_302,
+        "decoy_z": 763_967,
+        "decoy_z_errors": 7_293,
+        "decoy_x": 61_775,
+        "decoy_x_errors": 762,
+        "published_qber_z": 0.00925,
+        "published_skr_bps": 2.66e4,
+    },
+    {
+        "loss_db": 30.0,
+        "mu": 0.465,
+        "nu": 0.126,
+        "p_mu": 0.761,
+        "p_nu": 0.239,
+        "p_z": 0.934,
+        "duration_s": 2_271.9,
+        "random_fraction": 7 / 8,
+        "signal_z": 9_086_317,
+        "signal_z_errors": 102_679,
+        "signal_x": 730_681,
+        "signal_x_errors": 9_157,
+        "decoy_z": 758_074,
+        "decoy_z_errors": 8_919,
+        "decoy_x": 61_348,
+        "decoy_x_errors": 1_151,
+        "published_qber_z": 0.01134,
+        "published_skr_bps": 1.48e3,
+    },
+    {
+        "loss_db": 40.0,
+        "mu": 0.464,
+        "nu": 0.125,
+        "p_mu": 0.761,
+        "p_nu": 0.239,
+        "p_z": 0.931,
+        "duration_s": 22_779.7,
+        "random_fraction": 3 / 4,
+        "signal_z": 9_115_411,
+        "signal_z_errors": 150_978,
+        "signal_x": 766_631,
+        "signal_x_errors": 15_029,
+        "decoy_z": 783_537,
+        "decoy_z_errors": 22_114,
+        "decoy_x": 68_149,
+        "decoy_x_errors": 1_969,
+        "published_qber_z": 0.01749,
+        "published_skr_bps": 1.15e2,
+    },
+)
+
+
+def published_metrics(point: dict[str, Any]) -> dict[str, float]:
+    """Derive gains and per-intensity QBER only from Table 1 counts."""
+
+    total_pulses = CLOCK_RATE_HZ * float(point["duration_s"])
+    matched_basis_probability = 0.5
+    usable_pulses = total_pulses * float(point["random_fraction"])
+    signal_counts = int(point["signal_z"]) + int(point["signal_x"])
+    decoy_counts = int(point["decoy_z"]) + int(point["decoy_x"])
+    signal_errors = int(point["signal_z_errors"]) + int(
+        point["signal_x_errors"]
+    )
+    decoy_errors = int(point["decoy_z_errors"]) + int(
+        point["decoy_x_errors"]
+    )
+    return {
+        "signal_gain": signal_counts
+        / (usable_pulses * float(point["p_mu"]) * matched_basis_probability),
+        "decoy_gain": decoy_counts
+        / (usable_pulses * float(point["p_nu"]) * matched_basis_probability),
+        "signal_qber": signal_errors / signal_counts,
+        "decoy_qber": decoy_errors / decoy_counts,
+        "qber_z": float(point["published_qber_z"]),
+        "finite_key_skr_bps": float(point["published_skr_bps"]),
+    }
+
+
+def build_scenario(
+    point: dict[str, Any],
+    *,
+    pulses: int,
+    seed: int,
+    extra_internal_loss_db: float = 0.0,
+    readout_error_probability: float = 0.0,
+) -> Scenario:
+    """Map the published point without calibrating unreported receiver loss."""
+
+    return Scenario(
+        pulses=pulses,
+        clock_rate_hz=CLOCK_RATE_HZ,
+        seed=seed,
+        source=SourceConfig(
+            kind="decoy_weak_coherent",
+            decoy_intensities=(
+                DecoyIntensity("signal", float(point["mu"]), float(point["p_mu"])),
+                DecoyIntensity("decoy", float(point["nu"]), float(point["p_nu"])),
+            ),
+        ),
+        channel=ChannelConfig(
+            kind="fiber",
+            distance_km=0.0,
+            fixed_loss_db=float(point["loss_db"]) + extra_internal_loss_db,
+            wavelength_nm=1550.0,
+        ),
+        detector=DetectorConfig(
+            efficiency=DETECTOR_EFFICIENCY,
+            dark_count_rate_hz=DARK_COUNT_RATE_HZ,
+            gate_width_s=GATE_WIDTH_S,
+            dead_time_s=DEAD_TIME_S,
+            readout_error_probability=readout_error_probability,
+        ),
+        post_processing=PostProcessingConfig(
+            qber_abort_threshold=None,
+            decoy_security_estimation_enabled=False,
+        ),
+        metadata={
+            "external_validation": "Guan_et_al_2026_partial",
+            "published_loss_db": point["loss_db"],
+            "value_status": {
+                "published": [
+                    "clock_rate_hz",
+                    "mu",
+                    "nu",
+                    "p_mu",
+                    "p_nu",
+                    "detector_efficiency",
+                    "dark_count_rate_hz",
+                    "dead_time_s",
+                    "total_link_loss_db",
+                ],
+                "assumed": [
+                    "gate_width_s equals the 10 ns measured receiver period",
+                    "zero intrinsic readout/polarization error in nominal run",
+                    "zero additional receiver insertion loss",
+                ],
+                "adjusted": [],
+            },
+        },
+    )
+
+
+def expected_nominal_gain(mean_photons: float, loss_db: float) -> float:
+    """Return the no-fit Poisson threshold-detector expectation."""
+
+    eta = DETECTOR_EFFICIENCY * 10 ** (-loss_db / 10.0)
+    dark_probability = 1.0 - math.exp(-DARK_COUNT_RATE_HZ * GATE_WIDTH_S)
+    return 1.0 - math.exp(-mean_photons * eta) * (1.0 - dark_probability)
+
+
+def run_simulations(
+    *, pulses_per_seed: int, seeds: tuple[int, ...]
+) -> tuple[list[dict[str, Any]], list[Scenario]]:
+    results = {}
+    scenarios: list[Scenario] = []
+    point_by_label: dict[str, dict[str, Any]] = {}
+    for point in PUBLISHED_POINTS:
+        for seed in seeds:
+            label = f"loss_{int(point['loss_db'])}dB_seed_{seed}"
+            scenario = build_scenario(point, pulses=pulses_per_seed, seed=seed)
+            scenarios.append(scenario)
+            point_by_label[label] = point
+            results[label] = BB84Protocol().run(scenario)
+
+    observed_rows = observed_metric_rows_from_results(
+        results,
+        label_key="run_label",
+    )
+    observed_by_label = {str(row["run_label"]): row for row in observed_rows}
+    raw_rows: list[dict[str, Any]] = []
+    for label, result in results.items():
+        point = point_by_label[label]
+        authoritative = extract_authoritative_metrics(result)
+        observed = observed_by_label[label]
+        published = published_metrics(point)
+        security = result.decoy.get("security", {})
+        for intensity_name in ("signal", "decoy"):
+            intensity = result.decoy[intensity_name]
+            raw_rows.append(
+                {
+                    "run_label": label,
+                    "loss_db": point["loss_db"],
+                    "seed": result.scenario.seed,
+                    "pulses": result.scenario.pulses,
+                    "intensity": intensity_name,
+                    "mean_photon_number": intensity["mean_photon_number"],
+                    "simulated_pulses": intensity["pulses"],
+                    "simulated_detected": intensity["detected"],
+                    "simulated_sifted": intensity["sifted"],
+                    "simulated_errors": intensity["errors"],
+                    "simulated_gain": intensity["gain"],
+                    "simulated_qber": (
+                        intensity["qber"] if intensity["qber_defined"] else None
+                    ),
+                    "published_gain": published[f"{intensity_name}_gain"],
+                    "published_qber": published[f"{intensity_name}_qber"],
+                    "gain_comparison": "directa",
+                    "qber_comparison": "aproximada",
+                    "authoritative_qber_defined": authoritative["qber_defined"],
+                    "authoritative_qber_value": authoritative["qber_value"],
+                    "authoritative_rate_status": authoritative["rate_status"],
+                    "observed_detected": observed["detected"],
+                    "observed_sifted": observed["sifted"],
+                    "observed_errors": observed["errors"],
+                    "decoy_rate_present": bool(security),
+                    "scenario": result.scenario.to_dict(),
+                }
+            )
+    return raw_rows, scenarios
+
+
+def _wilson(successes: int, trials: int) -> tuple[float | None, float | None]:
+    if trials == 0:
+        return None, None
+    z = 1.959963984540054
+    p = successes / trials
+    denominator = 1.0 + z * z / trials
+    center = (p + z * z / (2.0 * trials)) / denominator
+    radius = z * math.sqrt(p * (1.0 - p) / trials + z * z / (4 * trials**2))
+    radius /= denominator
+    return max(0.0, center - radius), min(1.0, center + radius)
+
+
+def summarize(raw_rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    grouped: dict[tuple[float, str], list[dict[str, Any]]] = defaultdict(list)
+    for row in raw_rows:
+        grouped[(float(row["loss_db"]), str(row["intensity"]))].append(row)
+
+    summary: list[dict[str, Any]] = []
+    for (loss_db, intensity), rows in sorted(grouped.items()):
+        pulses = sum(int(row["simulated_pulses"]) for row in rows)
+        detected = sum(int(row["simulated_detected"]) for row in rows)
+        sifted = sum(int(row["simulated_sifted"]) for row in rows)
+        errors = sum(int(row["simulated_errors"]) for row in rows)
+        gain_low, gain_high = _wilson(detected, pulses)
+        qber_low, qber_high = _wilson(errors, sifted)
+        article_gain = float(rows[0]["published_gain"])
+        article_qber = float(rows[0]["published_qber"])
+        sim_gain = detected / pulses
+        sim_qber = errors / sifted if sifted else None
+        summary.extend(
+            (
+                {
+                    "loss_db": loss_db,
+                    "intensity": intensity,
+                    "metric": "gain",
+                    "comparison": "directa",
+                    "published_value": article_gain,
+                    "simulated_value": sim_gain,
+                    "ci95_low": gain_low,
+                    "ci95_high": gain_high,
+                    "absolute_difference": sim_gain - article_gain,
+                    "relative_difference": (sim_gain - article_gain) / article_gain,
+                    "pooled_numerator": detected,
+                    "pooled_denominator": pulses,
+                },
+                {
+                    "loss_db": loss_db,
+                    "intensity": intensity,
+                    "metric": "qber",
+                    "comparison": "aproximada",
+                    "published_value": article_qber,
+                    "simulated_value": sim_qber,
+                    "ci95_low": qber_low,
+                    "ci95_high": qber_high,
+                    "absolute_difference": (
+                        None if sim_qber is None else sim_qber - article_qber
+                    ),
+                    "relative_difference": (
+                        None
+                        if sim_qber is None
+                        else (sim_qber - article_qber) / article_qber
+                    ),
+                    "pooled_numerator": errors,
+                    "pooled_denominator": sifted,
+                },
+            )
+        )
+    for point in PUBLISHED_POINTS:
+        summary.append(
+            {
+                "loss_db": point["loss_db"],
+                "intensity": "all",
+                "metric": "finite_key_skr_bps",
+                "comparison": "no_comparable",
+                "published_value": point["published_skr_bps"],
+                "simulated_value": None,
+                "ci95_low": None,
+                "ci95_high": None,
+                "absolute_difference": None,
+                "relative_difference": None,
+                "pooled_numerator": None,
+                "pooled_denominator": None,
+            }
+        )
+    return summary
+
+
+def sensitivity_rows() -> list[dict[str, Any]]:
+    rows = []
+    for point in PUBLISHED_POINTS:
+        for extra_loss_db in (0.0, 3.0, 6.0):
+            for intrinsic_error in (0.0, 0.005, 0.01, 0.02):
+                signal_gain = expected_nominal_gain(
+                    float(point["mu"]),
+                    float(point["loss_db"]) + extra_loss_db,
+                )
+                decoy_gain = expected_nominal_gain(
+                    float(point["nu"]),
+                    float(point["loss_db"]) + extra_loss_db,
+                )
+                rows.append(
+                    {
+                        "loss_db": point["loss_db"],
+                        "extra_internal_loss_db": extra_loss_db,
+                        "intrinsic_error_probability": intrinsic_error,
+                        "expected_signal_gain": signal_gain,
+                        "expected_decoy_gain": decoy_gain,
+                        "expected_signal_qber_without_dark_refinement": intrinsic_error,
+                        "expected_decoy_qber_without_dark_refinement": intrinsic_error,
+                        "status": "sensibilidad_no_ajustada",
+                    }
+                )
+    return rows
+
+
+def _write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
+    if not rows:
+        raise ValueError(f"cannot write empty CSV: {path}")
+    fieldnames = list(rows[0])
+    with path.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def _save_figures(output: Path, summary: list[dict[str, Any]]) -> None:
+    import matplotlib.pyplot as plt
+
+    figures = output / "figures"
+    figures.mkdir(exist_ok=True)
+    for metric, ylabel, log_scale in (
+        ("gain", "Ganancia por pulso", True),
+        ("qber", "QBER", False),
+    ):
+        rows = [row for row in summary if row["metric"] == metric]
+        with plt.rc_context({"font.size": 9, "figure.figsize": (8.2, 4.8)}):
+            figure, axis = plt.subplots(constrained_layout=True)
+            for intensity, marker in (("signal", "o"), ("decoy", "s")):
+                selected = [row for row in rows if row["intensity"] == intensity]
+                distances = [row["loss_db"] for row in selected]
+                article = [row["published_value"] for row in selected]
+                simulated = [row["simulated_value"] for row in selected]
+                axis.plot(
+                    distances,
+                    article,
+                    marker=marker,
+                    linestyle="--",
+                    label=f"Artículo {intensity}",
+                )
+                axis.plot(
+                    distances,
+                    simulated,
+                    marker=marker,
+                    label=f"qiskit-qkd {intensity}",
+                )
+            if log_scale:
+                axis.set_yscale("log")
+            axis.set_xlabel("Pérdida total publicada (dB)")
+            axis.set_ylabel(ylabel)
+            axis.set_xticks(sorted({float(row["loss_db"]) for row in rows}))
+            axis.grid(alpha=0.25)
+            axis.legend()
+            axis.set_title(f"Guan et al. (2026): {ylabel}")
+            for extension in ("png", "svg"):
+                figure.savefig(
+                    figures / f"{metric}_comparison.{extension}",
+                    dpi=200 if extension == "png" else None,
+                    metadata={"Date": None} if extension == "svg" else None,
+                )
+            plt.close(figure)
+
+
+def _report(summary: list[dict[str, Any]], pulses: int, seeds: tuple[int, ...]) -> str:
+    gain_rows = [row for row in summary if row["metric"] == "gain"]
+    ratios = [
+        float(row["simulated_value"]) / float(row["published_value"])
+        for row in gain_rows
+    ]
+    lines = [
+        "# Segunda validación externa parcial: Guan et al. (2026)",
+        "",
+        "## Alcance y conclusión",
+        "",
+        "Esta es una **validación externa parcial** de BB84 polarizado con un estado ",
+        "señuelo sobre fibra para pérdidas de 18, 30 y 40 dB. Se comparan ganancias ",
+        "por intensidad de forma directa y QBER por intensidad de forma aproximada. ",
+        "La tasa finita del artículo se conserva como no comparable: qiskit-qkd no ",
+        "implementa la fórmula finita de Rusca et al. usada por los autores.",
+        "",
+        f"Se ejecutaron {len(seeds)} semillas comunes por punto y {pulses:,} pulsos ",
+        "por semilla. No se ajustó pérdida interna ni error óptico para forzar la ",
+        "concordancia.",
+        "",
+        "## Resultado principal",
+        "",
+        f"La razón simulación/artículo de las seis ganancias directas abarca "
+        f"{min(ratios):.3f}–{max(ratios):.3f}. El modelo nominal sobrestima ",
+        "sistemáticamente la ganancia porque el artículo publica 18/30/40 dB de ",
+        "pérdida de enlace y 60 % de eficiencia SNSPD, pero no descompone las pérdidas ",
+        "de acoplo, análisis polarimétrico y óptica interna del receptor. Esa pérdida ",
+        "faltante se explora en sensibilidad; no se incorpora al escenario principal.",
+        "",
+        "La QBER simulada nominal contiene solo ruido oscuro y por ello queda por ",
+        "debajo de los valores experimentales. El control de polarización residual, ",
+        "la perturbación urbana y la asimetría de bases no son representables por el ",
+        "modelo BB84 uniforme actual. `assumptions.md` y `parameter_mapping.csv` ",
+        "distinguen parámetros publicados, derivados, supuestos y no representables.",
+        "",
+        "## Trazabilidad",
+        "",
+        "Los parámetros provienen de las páginas 3–7, la ecuación (2) y la tabla 1 ",
+        f"de [{PAPER_TITLE}]({PAPER_URL}). `raw_results.csv` conserva cada semilla; ",
+        "`summary.csv` usa proporciones agrupadas e intervalos Wilson del 95 %. El ",
+        "manifiesto enlaza escenario, semilla, commit, versiones y hashes.",
+        "",
+        "## Limitaciones",
+        "",
+        "- El enlace físico siempre fue 30,7 km; 30 y 40 dB añaden VOA, no fibra.",
+        "- El artículo usa bases asimétricas de Alice y Bob pasivo; el simulador usa ",
+        "  bases uniformes. Las ganancias se derivan sumando bases y usando el 0,5 ",
+        "  publicado/explicado para Bob.",
+        "- La sincronización por qubits (1:7 o 1:3) se elimina del denominador ",
+        "  publicado antes de comparar; no se simula como tráfico.",
+        "- No se reproduce el control activo de polarización, cuatro SNSPD, DWDM, ",
+        "  TDC ni la dinámica urbana.",
+        "- No se afirma clave finita, seguridad componible ni reproducción integral ",
+        "  del montaje.",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def publish(
+    output: Path,
+    *,
+    raw_rows: list[dict[str, Any]],
+    scenarios: list[Scenario],
+    summary: list[dict[str, Any]],
+    pulses: int,
+    seeds: tuple[int, ...],
+) -> None:
+    generated = [
+        output / "manifest.json",
+        output / "manifest.csv",
+        output / "raw_results.csv",
+        output / "summary.csv",
+        output / "sensitivity.csv",
+        output / "validation_report.md",
+        output / "figures",
+    ]
+    existing = [str(path) for path in generated if path.exists()]
+    if existing:
+        raise FileExistsError(f"generated output already exists: {existing}")
+    output.mkdir(parents=True, exist_ok=True)
+    paths = write_artifact(
+        output,
+        name="manifest",
+        rows=raw_rows,
+        scenarios=scenarios,
+        generator_path=Path(__file__),
+        command=[sys.executable, "-m", "experiments.tfg.external_validation_2.runner"],
+        repo_root=Path(__file__).resolve().parents[3],
+    )
+    os.replace(paths.csv, output / "raw_results.csv")
+    _write_csv(output / "summary.csv", summary)
+    _write_csv(output / "sensitivity.csv", sensitivity_rows())
+    _save_figures(output, summary)
+    (output / "validation_report.md").write_text(
+        _report(summary, pulses, seeds),
+        encoding="utf-8",
+        newline="\n",
+    )
+    manifest = json.loads(paths.manifest.read_text(encoding="utf-8"))
+    manifest["csv"]["path"] = "raw_results.csv"
+    manifest["validation"] = {
+        "kind": "partial_external_validation",
+        "reference": PAPER_URL,
+        "comparison_points": [18, 30, 40],
+        "seeds": list(seeds),
+        "pulses_per_seed": pulses,
+        "adjusted_parameters": [],
+        "comparison_classes": ["directa", "aproximada", "no_comparable"],
+    }
+    manifest["files"] = {
+        path.name: _sha256(path)
+        for path in (
+            output / "raw_results.csv",
+            output / "summary.csv",
+            output / "sensitivity.csv",
+            output / "validation_report.md",
+            output / "source_notes.md",
+            output / "parameter_mapping.csv",
+            output / "assumptions.md",
+            output / "bibliography.bib",
+            output / "figures" / "gain_comparison.png",
+            output / "figures" / "gain_comparison.svg",
+            output / "figures" / "qber_comparison.png",
+            output / "figures" / "qber_comparison.svg",
+        )
+    }
+    temporary = output / ".manifest.json.tmp"
+    temporary.write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    os.replace(temporary, paths.manifest)
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--pulses-per-seed", type=int, default=DEFAULT_PULSES_PER_SEED)
+    parser.add_argument("--seed-count", type=int, default=len(DEFAULT_SEEDS))
+    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
+    return parser.parse_args()
+
+
+def main() -> int:
+    args = parse_args()
+    if args.pulses_per_seed <= 0:
+        raise ValueError("--pulses-per-seed must be positive")
+    if not 2 <= args.seed_count <= len(DEFAULT_SEEDS):
+        raise ValueError(f"--seed-count must be in [2, {len(DEFAULT_SEEDS)}]")
+    seeds = tuple(DEFAULT_SEEDS[: args.seed_count])
+    raw_rows, scenarios = run_simulations(
+        pulses_per_seed=args.pulses_per_seed,
+        seeds=seeds,
+    )
+    summary = summarize(raw_rows)
+    publish(
+        args.output,
+        raw_rows=raw_rows,
+        scenarios=scenarios,
+        summary=summary,
+        pulses=args.pulses_per_seed,
+        seeds=seeds,
+    )
+    print(f"published {args.output}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

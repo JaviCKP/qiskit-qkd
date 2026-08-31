@@ -1,0 +1,11 @@
+clasificacion_capitulo,clasificacion_runner,evidencia,experimento,id
+superada,superada,manifests/internal_verification/exp01_bb84_ideal_summary.csv,BB84 ideal,01
+superada,superada,manifests/internal_verification/exp02_fuente_coherente_debil_summary.csv,Fuente coherente débil,02
+superada con limitaciones,superada,manifests/internal_verification/exp03_fibra_detector_summary.csv,Fibra y detector,03
+discrepancia detectada,discrepancia detectada,manifests/supplementary_audits/noise_full_summary.csv,Ruido cuántico,04
+superada con limitaciones,superada,manifests/internal_verification/exp05_sincronizacion_summary.csv,Sincronización y detector,05
+superada con limitaciones,superada,manifests/internal_verification/exp06_eve_interceptar_reenviar_summary.csv,Interceptar y reenviar,06
+no concluyente,no concluyente,manifests/supplementary_audits/decoy_rate_audit.csv,Estados señuelo y PNS,07
+superada con limitaciones,superada con limitaciones,manifests/internal_verification/exp08_e91_summary.csv,E91 y CHSH,08
+superada con limitaciones,n/a,manifests/zhao_validation/article_vs_simulator.csv,Zhao,09
+discrepancia detectada,n/a,manifests/guan_validation/summary.csv,Guan,10

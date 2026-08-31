@@ -1,0 +1,5 @@
+﻿magnitude,reason
+metrics.secret_key_rate_bps,Tasa BB84 global heredada; no usa la cota decoy del artículo.
+classical.final_key_length,Postprocesado pedagógico distinto del bloque final publicado.
+finite/composable key bound,El estimador declara finite_key=False y composable=False.
+detector-resolved temporal events,"El Scenario usa un detector umbral efectivo, no el montaje Plug & Play completo."

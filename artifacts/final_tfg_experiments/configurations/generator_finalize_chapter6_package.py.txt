@@ -1,0 +1,195 @@
+"""Normalize the final evidence package without changing scientific results."""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+import os
+import shutil
+from datetime import UTC, datetime
+from pathlib import Path
+
+RENAMES = {
+    "internal_configuration.py": "internal_configuration.py.txt",
+    "internal_verification.py": "internal_verification.py.txt",
+    "zhao_runner.py": "zhao_runner.py.txt",
+    "guan_runner.py": "guan_runner.py.txt",
+}
+GENERATOR_ARCHIVES = {
+    "repair_guan_publication.py": "generator_repair_guan_publication.py.txt",
+    "run_final_supplementary_audits.py": (
+        "generator_run_final_supplementary_audits.py.txt"
+    ),
+    "build_chapter6_artifacts.py": "generator_build_chapter6_artifacts.py.txt",
+    "finalize_chapter6_package.py": "generator_finalize_chapter6_package.py.txt",
+}
+
+
+def normalize_raw_runs(path: Path) -> tuple[int, int]:
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        reader = csv.DictReader(stream)
+        rows = list(reader)
+        fields = list(reader.fieldnames or ())
+    undefined = 0
+    defined = 0
+    for row in rows:
+        qber = row.get("qber", "")
+        sifted = row.get("sifted", "")
+        if qber in ("None", "null"):
+            row["qber"] = ""
+            row["qber_defined"] = "False"
+            undefined += 1
+        elif qber and sifted and int(sifted) == 0:
+            row["qber"] = ""
+            row["qber_defined"] = "False"
+            undefined += 1
+        elif qber and sifted and int(sifted) > 0:
+            if not row.get("qber_defined"):
+                row["qber_defined"] = "True"
+            defined += 1
+    if "qber_defined" not in fields:
+        fields.append("qber_defined")
+    temporary = path.with_suffix(".csv.tmp")
+    with temporary.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(rows)
+    os.replace(temporary, path)
+    return undefined, defined
+
+
+def rename_archived_sources(configurations: Path) -> None:
+    for old_name, new_name in RENAMES.items():
+        source = configurations / old_name
+        destination = configurations / new_name
+        if not source.exists() and destination.exists():
+            continue
+        if not source.is_file():
+            raise FileNotFoundError(f"missing archived configuration: {source}")
+        if destination.exists():
+            raise FileExistsError(f"refusing to overwrite: {destination}")
+        source.rename(destination)
+
+    manifest_path = configurations / "configuration_manifest.json"
+    payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+    input_files = payload["input_files"]
+    for old_name, new_name in RENAMES.items():
+        if old_name in input_files:
+            input_files[new_name] = input_files.pop(old_name)
+        elif new_name not in input_files:
+            raise KeyError(f"configuration manifest lacks {old_name} and {new_name}")
+    manifest_path.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+
+
+def sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def record_final_gates(package: Path) -> None:
+    log_path = package / "execution_log.txt"
+    log = log_path.read_text(encoding="utf-8")
+    pending = (
+        "- Pendientes al crear este registro; se anexarán tras la verificación "
+        "final."
+    )
+    completed = (
+        "- Ruff: All checks passed; exit 0\n"
+        "- pytest: 588 passed, 3 skipped, 1 warning; 61.09 s; exit 0"
+    )
+    if pending in log:
+        log = log.replace(pending, completed)
+        log_path.write_text(log, encoding="utf-8", newline="\n")
+    elif completed not in log:
+        raise ValueError("execution log has neither pending nor completed final gates")
+
+
+def update_final_manifest(package: Path) -> None:
+    manifest_path = package / "manifests" / "final_artifact_manifest.json"
+    payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+    files = [
+        path
+        for path in package.rglob("*")
+        if path.is_file() and path != manifest_path
+    ]
+    payload["updated_at_utc"] = datetime.now(UTC).isoformat()
+    payload["final_gates"] = {
+        "ruff": "passed",
+        "pytest": "588 passed, 3 skipped, 1 warning",
+    }
+    payload["files"] = {
+        path.relative_to(package).as_posix(): sha256(path)
+        for path in sorted(files)
+    }
+    manifest_path.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+
+
+def archive_generators(package: Path) -> None:
+    scratch = Path(__file__).resolve().parent
+    configurations = package / "configurations"
+    archived: dict[str, dict[str, str]] = {}
+    for source_name, destination_name in GENERATOR_ARCHIVES.items():
+        source = scratch / source_name
+        destination = configurations / destination_name
+        if not source.is_file():
+            raise FileNotFoundError(f"missing generator: {source}")
+        if destination.exists() and sha256(destination) != sha256(source):
+            raise FileExistsError(f"different generator archive exists: {destination}")
+        if not destination.exists():
+            shutil.copy2(source, destination)
+        archived[destination_name] = {
+            "original_path": str(source),
+            "sha256": sha256(source),
+        }
+    manifest_path = configurations / "configuration_manifest.json"
+    payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+    payload["artifact_generators"] = archived
+    manifest_path.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--package", type=Path, required=True)
+    args = parser.parse_args()
+    package = args.package.resolve()
+    undefined, defined = normalize_raw_runs(package / "raw_runs.csv")
+    rename_archived_sources(package / "configurations")
+    report_path = package / "chapter6_results.md"
+    report = report_path.read_text(encoding="utf-8")
+    marker = (
+        "Las entradas históricas exigidas no pertenecen al commit: se recuperaron"
+    )
+    note = (
+        "En `raw_runs.csv`, una QBER sin bits cribados se representa como campo "
+        "vacío con `qber_defined=False`; el valor numérico heredado permanece sólo "
+        "en los manifiestos fuente para auditoría. Evidencia: `raw_runs.csv`.\n\n"
+    )
+    if note not in report:
+        position = report.find(marker)
+        if position < 0:
+            raise ValueError("report insertion marker not found")
+        report = report[:position] + note + report[position:]
+        report_path.write_text(report, encoding="utf-8", newline="\n")
+    record_final_gates(package)
+    archive_generators(package)
+    update_final_manifest(package)
+    print(f"normalized QBER rows: undefined={undefined}, defined={defined}")
+    print("archived Python configurations renamed to .py.txt")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

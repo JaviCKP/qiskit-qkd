@@ -1,0 +1,9 @@
+clasificacion,experimento,incertidumbre,prediccion,resultado
+superada,BB84 ideal,Wilson 95 % para proporciones; Student 95 % para medias,QBER definida por errores/bits cribados; cero no se infiere de ausencia de datos.; la anchura Wilson decrece estrictamente; razón final/inicial ≈ 1/2²; predicción dentro del intervalo Wilson individual del 95 %; todas las repeticiones tienen al menos un bit cribado,superada
+superada,Fuente coherente débil,Wilson 95 % para proporciones; Student 95 % para medias,Predicción Poisson exacta para fuente coherente débil aleatorizada en fase.,superada
+superada,Fibra y detector,Wilson 95 % para proporciones; Student 95 % para medias,P(click|K)=1-(1-η_detector)^K.; P_dark=1-exp(-r_dark·Δt).; η=10^(-L_dB/10).,superada
+discrepancia detectada,Ruido cuántico,Wilson 95 % para proporciones; Student 95 % para medias,QBER=[1-sqrt(1-p)]/4 al promediar Z/X; QBER=p/2,discrepancia detectada
+superada,Sincronización,Wilson 95 % para proporciones; Student 95 % para medias,Integral normal dentro de cada puerta; para deriva se promedia la predicción dependiente del slot.; in_gate + early + late conserva todos los pulsos transmitidos,superada
+superada,Eve interceptar-reenviar,Wilson 95 % para proporciones; Student 95 % para medias,Predicción BB84 sin ruido adicional: QBER=p/4.,superada
+no concluyente,Estados señuelo y PNS,Wilson 95 % para proporciones; Student 95 % para medias,Esperado para vacío sin conteos oscuros.; Ganancia analítica del modelo Poisson+fibra; detector ideal y sin oscuros.; PNS ideal no cambia la base ni el bit reenviado.,no concluyente
+superada con limitaciones,E91,Wilson 95 % para proporciones; Student 95 % para medias,Media entre semillas con intervalo de Student; S ideal=2√2.; observed_chsh_s es null en todas las semillas sin coincidencias; predicción dentro del intervalo Wilson individual del 95 %,superada con limitaciones
