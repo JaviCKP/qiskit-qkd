@@ -171,6 +171,27 @@ def test_bb84_protocol_auto_applies_aer_noise_from_scenario() -> None:
     assert result.qiskit["noise_model"]["components"] == ["channel_depolarizing"]
 
 
+def test_noisy_batches_use_distinct_reproducible_simulator_streams() -> None:
+    scenario = Scenario(
+        pulses=1_024,
+        clock_rate_hz=1_000_000.0,
+        seed=20260825,
+        channel=ChannelConfig(phase_damping_probability=0.36),
+    )
+
+    def sample() -> tuple[int, ...]:
+        backend = backend_from_scenario(scenario)
+        return backend.measure_bb84_batch([(0, "X", "X")] * scenario.pulses)
+
+    first = sample()
+    second = sample()
+    chunks = [first[start : start + 256] for start in range(0, len(first), 256)]
+
+    assert first == second
+    assert len(set(chunks)) > 1
+    assert sum(first) / len(first) == pytest.approx(0.1, abs=0.03)
+
+
 def test_scenario_factory_rejects_reusing_noisy_backend_for_new_noise_values() -> None:
     first = Scenario(
         pulses=2,

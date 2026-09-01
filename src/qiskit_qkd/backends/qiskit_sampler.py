@@ -235,6 +235,12 @@ class QiskitSamplerBackend:
         self._measurement_rng = random.Random(
             None if self.seed is None else self.seed + 0xE91,
         )
+        sampler_seed = (
+            self.seed_simulator if self.seed_simulator is not None else self.seed
+        )
+        self._sampler_job_rng = random.Random(
+            None if sampler_seed is None else sampler_seed + 0xA3E,
+        )
         self._transpilation_backend: Any | None = None
         self._sampler_provided = sampler is not None
         self._configured_scenario_aer_signature: (
@@ -415,7 +421,7 @@ class QiskitSamplerBackend:
                     cancellation_check()
                 continue
             circuits = self._prepare_circuits(circuits)
-            job = self.sampler.run(circuits, shots=self.shots_per_circuit)
+            job = self._run_sampler(circuits, shots=self.shots_per_circuit)
             result = job.result()
             for circuit, pub_result in zip(circuits, result, strict=True):
                 counts = dict(pub_result.data.c.get_counts())
@@ -526,7 +532,7 @@ class QiskitSamplerBackend:
             circuits = self._prepare_circuits(circuits)
             e91_shots = max(self.shots_per_circuit, 64)
             self.e91_distribution_shots_per_circuit = e91_shots
-            job = self.sampler.run(circuits, shots=e91_shots)
+            job = self._run_sampler(circuits, shots=e91_shots)
             result = job.result()
             for circuit, pub_result in zip(circuits, result, strict=True):
                 counts = dict(pub_result.data.c.get_counts())
@@ -682,6 +688,7 @@ class QiskitSamplerBackend:
         )
         self._preparation_rng = random.Random(scenario.seed + 0x51A7E)
         self._measurement_rng = random.Random(scenario.seed + 0xE91)
+        self._sampler_job_rng = random.Random(scenario.seed + 0xA3E)
         self._configured_scenario_aer_signature = _scenario_aer_signature(scenario)
 
     def qiskit_summary(self, *, sample_size: int = 16) -> JSONObject:
@@ -732,13 +739,26 @@ class QiskitSamplerBackend:
             ) from exc
 
         backend_options: dict[str, Any] = {"noise_model": self.noise_model}
-        if self.seed_simulator is not None:
-            backend_options["seed_simulator"] = self.seed_simulator
         self._transpilation_backend = AerSimulator(noise_model=self.noise_model)
         return SamplerV2(
-            seed=self.seed_simulator if self.seed_simulator is not None else self.seed,
             options={"backend_options": backend_options},
         )
+
+    def _run_sampler(
+        self,
+        circuits: Sequence[QuantumCircuit],
+        *,
+        shots: int,
+    ) -> Any:
+        """Run one batch without restarting the default Aer random stream."""
+
+        if self.noise_model is not None and not self._sampler_provided:
+            sampler_type = type(self.sampler)
+            self.sampler = sampler_type(
+                seed=self._sampler_job_rng.randrange(2**32),
+                options={"backend_options": {"noise_model": self.noise_model}},
+            )
+        return self.sampler.run(circuits, shots=shots)
 
     def _prepare_circuits(
         self,
