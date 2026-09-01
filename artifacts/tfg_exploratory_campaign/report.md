@@ -1,6 +1,6 @@
 # Campaña exploratoria del TFG
 
-Perfil `thesis` con 10 semillas comunes por punto. Commit `027baa349af8b93b80b74bbbd89186542df565f9`; estado dirty: `true`.
+Perfil `thesis` con 10 semillas comunes por punto. Commit `f0ede8f661b2dec4d0b91e3fafc5713927c8e6d4`; estado dirty: `false`.
 
 Las proporciones se agrupan por numeradores y denominadores y usan intervalos de Wilson del 95 %. Las medias entre semillas usan intervalos de Student del 95 %. Estos intervalos cuantifican la variación Monte Carlo, no incertidumbre de hardware ni seguridad finite-key.
 
