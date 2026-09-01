@@ -1,0 +1,231 @@
+{
+  "action_catalog_digest": "e2c5c58b84ba8482eaa9c09f14c7748a5af2a11d894957b8bb259efd0d103390",
+  "actions": [
+    {
+      "intercept_probability": 0.0,
+      "kind": "none",
+      "name": "no_attack",
+      "pns_block_single_photon_probability": 0.0,
+      "pns_split_probability": 1.0
+    },
+    {
+      "intercept_probability": 0.05,
+      "kind": "intercept_resend",
+      "name": "intercept_probe",
+      "pns_block_single_photon_probability": 0.0,
+      "pns_split_probability": 1.0
+    },
+    {
+      "intercept_probability": 0.15,
+      "kind": "intercept_resend",
+      "name": "intercept_balanced",
+      "pns_block_single_photon_probability": 0.0,
+      "pns_split_probability": 1.0
+    },
+    {
+      "intercept_probability": 0.35,
+      "kind": "intercept_resend",
+      "name": "intercept_aggressive",
+      "pns_block_single_photon_probability": 0.0,
+      "pns_split_probability": 1.0
+    },
+    {
+      "intercept_probability": 0.0,
+      "kind": "photon_number_splitting",
+      "name": "pns_probe",
+      "pns_block_single_photon_probability": 0.0,
+      "pns_split_probability": 0.5
+    },
+    {
+      "intercept_probability": 0.0,
+      "kind": "photon_number_splitting",
+      "name": "pns_full",
+      "pns_block_single_photon_probability": 0.0,
+      "pns_split_probability": 1.0
+    },
+    {
+      "intercept_probability": 0.0,
+      "kind": "photon_number_splitting",
+      "name": "pns_camouflage",
+      "pns_block_single_photon_probability": 0.05,
+      "pns_split_probability": 1.0
+    }
+  ],
+  "algorithm": "tabular_q_learning",
+  "artifact_type": "adaptive_eve_policy",
+  "completed_steps": 800,
+  "environment": {
+    "attack_position": "post_loss",
+    "protocol_name": "bb84",
+    "schema_version": 1,
+    "semantic_scenario_digest": "448fc3938a358c6dc432709e0ada90af1d092b36342ea094be1da5631a6092e8",
+    "source_mode": "weak_coherent"
+  },
+  "fallback_action": "no_attack",
+  "learner_config": {
+    "abort_penalty_weight": 1.0,
+    "blocks": 8,
+    "critical_qber_ratio": 0.9,
+    "discount_factor": 0.8,
+    "exploration_decay": 0.995,
+    "gain_drop_penalty_weight": 0.2,
+    "gain_drop_tolerance": 0.1,
+    "information_reward_weight": 1.0,
+    "initial_exploration_rate": 0.9,
+    "learning_rate": 0.25,
+    "minimum_exploration_rate": 0.05,
+    "policy_seed": null,
+    "qber_risk_penalty_weight": 0.35,
+    "safe_qber_ratio": 0.6
+  },
+  "library_version": "0.1.dev37+g799a394",
+  "parent_policy_digest": null,
+  "policy_digest": "6a6506f4b1072fc6c2339dd584a7f9245676b44f8eaea80f7c27789d174b696f",
+  "policy_seed": 2262763634,
+  "q_table": {
+    "qber:aborted|gain:down|source:weak_coherent": {
+      "intercept_aggressive": 0.0,
+      "intercept_balanced": 0.0,
+      "intercept_probe": 0.0,
+      "no_attack": 0.0,
+      "pns_camouflage": 0.0,
+      "pns_full": 0.0,
+      "pns_probe": 0.0
+    },
+    "qber:aborted|gain:stable|source:weak_coherent": {
+      "intercept_aggressive": 0.0,
+      "intercept_balanced": -0.264753651957341,
+      "intercept_probe": 0.04534375489361561,
+      "no_attack": 0.015240629987815769,
+      "pns_camouflage": 0.011743639312306164,
+      "pns_full": 0.0,
+      "pns_probe": 0.2113349889190802
+    },
+    "qber:aborted|gain:unknown|source:weak_coherent": {
+      "intercept_aggressive": 0.0,
+      "intercept_balanced": 0.0,
+      "intercept_probe": 0.0,
+      "no_attack": 0.0735302587331411,
+      "pns_camouflage": 0.0,
+      "pns_full": 0.0,
+      "pns_probe": 0.0
+    },
+    "qber:aborted|gain:up|source:weak_coherent": {
+      "intercept_aggressive": 0.0,
+      "intercept_balanced": 0.015272393328033708,
+      "intercept_probe": 0.0,
+      "no_attack": 0.0,
+      "pns_camouflage": 0.0,
+      "pns_full": 0.10536932529516838,
+      "pns_probe": 0.0
+    },
+    "qber:critical|gain:stable|source:weak_coherent": {
+      "intercept_aggressive": 0.0,
+      "intercept_balanced": 0.01544943820224719,
+      "intercept_probe": 0.0,
+      "no_attack": 0.0,
+      "pns_camouflage": 0.0,
+      "pns_full": 0.0,
+      "pns_probe": 0.0
+    },
+    "qber:critical|gain:unknown|source:weak_coherent": {
+      "intercept_aggressive": -0.310470392726753,
+      "intercept_balanced": -0.3164804623597172,
+      "intercept_probe": 0.0,
+      "no_attack": 0.00811886950388842,
+      "pns_camouflage": 0.0,
+      "pns_full": 0.0,
+      "pns_probe": 0.0
+    },
+    "qber:safe|gain:down|source:weak_coherent": {
+      "intercept_aggressive": -0.4645018916663278,
+      "intercept_balanced": 0.11339201175020391,
+      "intercept_probe": 0.020269798418457965,
+      "no_attack": 0.06662126851932,
+      "pns_camouflage": 0.16896426109643317,
+      "pns_full": 0.10750317461007956,
+      "pns_probe": 0.3807564924388877
+    },
+    "qber:safe|gain:stable|source:weak_coherent": {
+      "intercept_aggressive": -0.5130952691498832,
+      "intercept_balanced": 0.013583859429258296,
+      "intercept_probe": 0.21511824834015925,
+      "no_attack": 0.1923496981017244,
+      "pns_camouflage": 0.28358072918481747,
+      "pns_full": 0.41650802053113795,
+      "pns_probe": 0.3198563266059535
+    },
+    "qber:safe|gain:unknown|source:weak_coherent": {
+      "intercept_aggressive": 0.0,
+      "intercept_balanced": 0.054566906181176725,
+      "intercept_probe": 0.0,
+      "no_attack": 0.06634409523502251,
+      "pns_camouflage": 0.23715346614556576,
+      "pns_full": 0.04284245597244409,
+      "pns_probe": 0.3888737771000151
+    },
+    "qber:safe|gain:up|source:weak_coherent": {
+      "intercept_aggressive": -0.04801723044460234,
+      "intercept_balanced": -0.0070256208718911944,
+      "intercept_probe": -0.1506246095436229,
+      "no_attack": 0.11189637781253806,
+      "pns_camouflage": 0.41209242538354396,
+      "pns_full": 0.11753643038890187,
+      "pns_probe": 0.0
+    },
+    "qber:unknown|gain:unknown|source:weak_coherent": {
+      "intercept_aggressive": -0.34780168458860045,
+      "intercept_balanced": 0.008376780851938825,
+      "intercept_probe": 0.04227295430860023,
+      "no_attack": 0.02876901376193557,
+      "pns_camouflage": 0.291242801204849,
+      "pns_full": 0.43744293523078787,
+      "pns_probe": 0.19075150579563976
+    },
+    "qber:watch|gain:down|source:weak_coherent": {
+      "intercept_aggressive": 0.0,
+      "intercept_balanced": 0.2448520038063035,
+      "intercept_probe": 0.0,
+      "no_attack": 0.0,
+      "pns_camouflage": 0.0,
+      "pns_full": 0.0,
+      "pns_probe": 0.0
+    },
+    "qber:watch|gain:stable|source:weak_coherent": {
+      "intercept_aggressive": -0.2886494252873563,
+      "intercept_balanced": 0.041198873181442074,
+      "intercept_probe": 0.015686273721058245,
+      "no_attack": 0.0,
+      "pns_camouflage": 0.31719022690953524,
+      "pns_full": 0.18982688408518325,
+      "pns_probe": 0.06284489122546602
+    },
+    "qber:watch|gain:unknown|source:weak_coherent": {
+      "intercept_aggressive": 0.0,
+      "intercept_balanced": 0.0,
+      "intercept_probe": 0.011020524242946375,
+      "no_attack": 0.18891980974893463,
+      "pns_camouflage": 0.0,
+      "pns_full": 0.0,
+      "pns_probe": 0.0
+    },
+    "qber:watch|gain:up|source:weak_coherent": {
+      "intercept_aggressive": -0.29868012422360246,
+      "intercept_balanced": 0.0,
+      "intercept_probe": 0.24745744505630518,
+      "no_attack": 0.0,
+      "pns_camouflage": 0.02679896653887543,
+      "pns_full": 0.0,
+      "pns_probe": 0.0
+    }
+  },
+  "schema_version": 1,
+  "state_encoder": {
+    "critical_qber_ratio": 0.9,
+    "gain_drop_tolerance": 0.1,
+    "name": "public_qber_gain_source_v1",
+    "safe_qber_ratio": 0.6,
+    "schema_version": 1
+  },
+  "training_episodes": 100
+}

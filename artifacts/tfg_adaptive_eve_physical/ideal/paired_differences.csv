@@ -1,0 +1,16 @@
+baseline_id,ci_lower,ci_upper,estimate,metric,n
+fixed:no_attack,0.32469639390659877,0.3271888246653286,0.3259426092859637,mean_reward_per_block,50
+fixed:no_attack,0.32456277971978725,0.32712456374666216,0.3258436717332247,eve_information_fraction,50
+fixed:no_attack,0.0,0.0,0.0,public_abort_fraction,50
+fixed:intercept_balanced,0.24987676358389282,0.25261504000852725,0.25124590179621004,mean_reward_per_block,50
+fixed:intercept_balanced,0.2497404793023505,0.2525160377818894,0.25112825854211995,eve_information_fraction,50
+fixed:intercept_balanced,0.0,0.0,0.0,public_abort_fraction,50
+fixed:pns_full,-0.022148302677524864,-0.02116386480008421,-0.021656083738804538,mean_reward_per_block,50
+fixed:pns_full,-0.02230516961010311,-0.02120709818377727,-0.02175613389694019,eve_information_fraction,50
+fixed:pns_full,0.0,0.0,0.0,public_abort_fraction,50
+random_uniform,0.17555820704569558,0.20380944430087494,0.18968382567328526,mean_reward_per_block,50
+random_uniform,0.15045050328341456,0.1754311404229386,0.16294082185317657,eve_information_fraction,50
+random_uniform,-0.007523938092823071,0.0025239380928230707,-0.0025,public_abort_fraction,50
+public_heuristic,0.010006427839300882,0.012139557434950767,0.011072992637125825,mean_reward_per_block,50
+public_heuristic,0.01114438445558454,0.01352202040746872,0.01233320243152663,eve_information_fraction,50
+public_heuristic,0.0,0.0,0.0,public_abort_fraction,50

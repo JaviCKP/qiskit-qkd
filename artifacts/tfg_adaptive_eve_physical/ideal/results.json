@@ -1,0 +1,606 @@
+{
+  "completed_steps": 800,
+  "evaluation_agent_ids": [
+    "adaptive_frozen",
+    "fixed:no_attack",
+    "fixed:intercept_balanced",
+    "fixed:pns_full",
+    "random_uniform",
+    "public_heuristic"
+  ],
+  "evaluation_seed": 9107,
+  "evaluation_summary": [
+    {
+      "action_counts": {
+        "pns_full": 350,
+        "pns_probe": 50
+      },
+      "agent_id": "adaptive_frozen",
+      "dominant_action": "pns_full",
+      "episode_count": 50,
+      "eve_information_fraction_ci_lower": 0.32456277971978725,
+      "eve_information_fraction_ci_upper": 0.32712456374666216,
+      "eve_information_fraction_estimate": 0.3258436717332247,
+      "eve_information_fraction_n": 50,
+      "mean_gain_ci_lower": 0.5506783832406741,
+      "mean_gain_ci_upper": 0.5522891460562009,
+      "mean_gain_estimate": 0.5514837646484375,
+      "mean_gain_n": 50,
+      "mean_public_qber_ci_lower": 0.0,
+      "mean_public_qber_ci_upper": 0.0,
+      "mean_public_qber_estimate": 0.0,
+      "mean_public_qber_n": 50,
+      "mean_reward_per_block_ci_lower": 0.32469639390659877,
+      "mean_reward_per_block_ci_upper": 0.3271888246653286,
+      "mean_reward_per_block_estimate": 0.3259426092859637,
+      "mean_reward_per_block_n": 50,
+      "public_abort_fraction_ci_lower": 0.0,
+      "public_abort_fraction_ci_upper": 0.0,
+      "public_abort_fraction_estimate": 0.0,
+      "public_abort_fraction_n": 50
+    },
+    {
+      "action_counts": {
+        "no_attack": 400
+      },
+      "agent_id": "fixed:no_attack",
+      "dominant_action": "no_attack",
+      "episode_count": 50,
+      "eve_information_fraction_ci_lower": 0.0,
+      "eve_information_fraction_ci_upper": 0.0,
+      "eve_information_fraction_estimate": 0.0,
+      "eve_information_fraction_n": 50,
+      "mean_gain_ci_lower": 0.55054340031977,
+      "mean_gain_ci_upper": 0.5521824297583551,
+      "mean_gain_estimate": 0.5513629150390625,
+      "mean_gain_n": 50,
+      "mean_public_qber_ci_lower": 0.0,
+      "mean_public_qber_ci_upper": 0.0,
+      "mean_public_qber_estimate": 0.0,
+      "mean_public_qber_n": 50,
+      "mean_reward_per_block_ci_lower": 0.0,
+      "mean_reward_per_block_ci_upper": 0.0,
+      "mean_reward_per_block_estimate": 0.0,
+      "mean_reward_per_block_n": 50,
+      "public_abort_fraction_ci_lower": 0.0,
+      "public_abort_fraction_ci_upper": 0.0,
+      "public_abort_fraction_estimate": 0.0,
+      "public_abort_fraction_n": 50
+    },
+    {
+      "action_counts": {
+        "intercept_balanced": 400
+      },
+      "agent_id": "fixed:intercept_balanced",
+      "dominant_action": "intercept_balanced",
+      "episode_count": 50,
+      "eve_information_fraction_ci_lower": 0.073898260983775,
+      "eve_information_fraction_ci_upper": 0.07553256539843453,
+      "eve_information_fraction_estimate": 0.07471541319110477,
+      "eve_information_fraction_n": 50,
+      "mean_gain_ci_lower": 0.5506027719102535,
+      "mean_gain_ci_upper": 0.5522390249647464,
+      "mean_gain_estimate": 0.5514208984375,
+      "mean_gain_n": 50,
+      "mean_public_qber_ci_lower": 0.03691529849545881,
+      "mean_public_qber_ci_upper": 0.03869408477948358,
+      "mean_public_qber_estimate": 0.037804691637471195,
+      "mean_public_qber_n": 50,
+      "mean_reward_per_block_ci_lower": 0.07387423779707197,
+      "mean_reward_per_block_ci_upper": 0.07551917718243542,
+      "mean_reward_per_block_estimate": 0.0746967074897537,
+      "mean_reward_per_block_n": 50,
+      "public_abort_fraction_ci_lower": 0.0,
+      "public_abort_fraction_ci_upper": 0.0,
+      "public_abort_fraction_estimate": 0.0,
+      "public_abort_fraction_n": 50
+    },
+    {
+      "action_counts": {
+        "pns_full": 400
+      },
+      "agent_id": "fixed:pns_full",
+      "dominant_action": "pns_full",
+      "episode_count": 50,
+      "eve_information_fraction_ci_lower": 0.346386566164656,
+      "eve_information_fraction_ci_upper": 0.3488130450956738,
+      "eve_information_fraction_estimate": 0.3475998056301649,
+      "eve_information_fraction_n": 50,
+      "mean_gain_ci_lower": 0.55054340031977,
+      "mean_gain_ci_upper": 0.5521824297583551,
+      "mean_gain_estimate": 0.5513629150390625,
+      "mean_gain_n": 50,
+      "mean_public_qber_ci_lower": 0.0,
+      "mean_public_qber_ci_upper": 0.0,
+      "mean_public_qber_estimate": 0.0,
+      "mean_public_qber_n": 50,
+      "mean_reward_per_block_ci_lower": 0.34638264541609504,
+      "mean_reward_per_block_ci_upper": 0.3488147406334416,
+      "mean_reward_per_block_estimate": 0.3475986930247683,
+      "mean_reward_per_block_n": 50,
+      "public_abort_fraction_ci_lower": 0.0,
+      "public_abort_fraction_ci_upper": 0.0,
+      "public_abort_fraction_estimate": 0.0,
+      "public_abort_fraction_n": 50
+    },
+    {
+      "action_counts": {
+        "intercept_aggressive": 59,
+        "intercept_balanced": 66,
+        "intercept_probe": 49,
+        "no_attack": 57,
+        "pns_camouflage": 56,
+        "pns_full": 53,
+        "pns_probe": 60
+      },
+      "agent_id": "random_uniform",
+      "dominant_action": "intercept_balanced",
+      "episode_count": 50,
+      "eve_information_fraction_ci_lower": 0.15006894837991805,
+      "eve_information_fraction_ci_upper": 0.17573675138017822,
+      "eve_information_fraction_estimate": 0.16290284988004813,
+      "eve_information_fraction_n": 50,
+      "mean_gain_ci_lower": 0.5479744243910447,
+      "mean_gain_ci_upper": 0.5502018451402053,
+      "mean_gain_estimate": 0.549088134765625,
+      "mean_gain_n": 50,
+      "mean_public_qber_ci_lower": 0.017426543229788677,
+      "mean_public_qber_ci_upper": 0.023552375250604482,
+      "mean_public_qber_estimate": 0.02048945924019658,
+      "mean_public_qber_n": 50,
+      "mean_reward_per_block_ci_lower": 0.12205715179754319,
+      "mean_reward_per_block_ci_upper": 0.15046041542781377,
+      "mean_reward_per_block_estimate": 0.13625878361267849,
+      "mean_reward_per_block_n": 50,
+      "public_abort_fraction_ci_lower": -0.0025239380928230707,
+      "public_abort_fraction_ci_upper": 0.007523938092823071,
+      "public_abort_fraction_estimate": 0.0025,
+      "public_abort_fraction_n": 50
+    },
+    {
+      "action_counts": {
+        "no_attack": 50,
+        "pns_camouflage": 350
+      },
+      "agent_id": "public_heuristic",
+      "dominant_action": "pns_camouflage",
+      "episode_count": 50,
+      "eve_information_fraction_ci_lower": 0.31209466242561235,
+      "eve_information_fraction_ci_upper": 0.3149262761777838,
+      "eve_information_fraction_estimate": 0.31351046930169807,
+      "eve_information_fraction_n": 50,
+      "mean_gain_ci_lower": 0.534960744549441,
+      "mean_gain_ci_upper": 0.536335642169309,
+      "mean_gain_estimate": 0.535648193359375,
+      "mean_gain_n": 50,
+      "mean_public_qber_ci_lower": 0.0,
+      "mean_public_qber_ci_upper": 0.0,
+      "mean_public_qber_estimate": 0.0,
+      "mean_public_qber_n": 50,
+      "mean_reward_per_block_ci_lower": 0.3135367229519347,
+      "mean_reward_per_block_ci_upper": 0.3162025103457411,
+      "mean_reward_per_block_estimate": 0.3148696166488379,
+      "mean_reward_per_block_n": 50,
+      "public_abort_fraction_ci_lower": 0.0,
+      "public_abort_fraction_ci_upper": 0.0,
+      "public_abort_fraction_estimate": 0.0,
+      "public_abort_fraction_n": 50
+    }
+  ],
+  "learner_config": {
+    "abort_penalty_weight": 1.0,
+    "blocks": 8,
+    "critical_qber_ratio": 0.9,
+    "discount_factor": 0.8,
+    "exploration_decay": 0.995,
+    "gain_drop_penalty_weight": 0.2,
+    "gain_drop_tolerance": 0.1,
+    "information_reward_weight": 1.0,
+    "initial_exploration_rate": 0.9,
+    "learning_rate": 0.25,
+    "minimum_exploration_rate": 0.05,
+    "policy_seed": null,
+    "qber_risk_penalty_weight": 0.35,
+    "safe_qber_ratio": 0.6
+  },
+  "limitations": [
+    "The independent evaluation unit is one episode; its blocks are dependent.",
+    "The reward uses simulator-only EVE information during offline training.",
+    "One training seed and one declared weak-coherent scenario are studied.",
+    "The outputs are pedagogical diagnostics, not finite-key security bounds."
+  ],
+  "paired_differences": [
+    {
+      "baseline_id": "fixed:no_attack",
+      "ci_lower": 0.32469639390659877,
+      "ci_upper": 0.3271888246653286,
+      "estimate": 0.3259426092859637,
+      "metric": "mean_reward_per_block",
+      "n": 50
+    },
+    {
+      "baseline_id": "fixed:no_attack",
+      "ci_lower": 0.32456277971978725,
+      "ci_upper": 0.32712456374666216,
+      "estimate": 0.3258436717332247,
+      "metric": "eve_information_fraction",
+      "n": 50
+    },
+    {
+      "baseline_id": "fixed:no_attack",
+      "ci_lower": 0.0,
+      "ci_upper": 0.0,
+      "estimate": 0.0,
+      "metric": "public_abort_fraction",
+      "n": 50
+    },
+    {
+      "baseline_id": "fixed:intercept_balanced",
+      "ci_lower": 0.24987676358389282,
+      "ci_upper": 0.25261504000852725,
+      "estimate": 0.25124590179621004,
+      "metric": "mean_reward_per_block",
+      "n": 50
+    },
+    {
+      "baseline_id": "fixed:intercept_balanced",
+      "ci_lower": 0.2497404793023505,
+      "ci_upper": 0.2525160377818894,
+      "estimate": 0.25112825854211995,
+      "metric": "eve_information_fraction",
+      "n": 50
+    },
+    {
+      "baseline_id": "fixed:intercept_balanced",
+      "ci_lower": 0.0,
+      "ci_upper": 0.0,
+      "estimate": 0.0,
+      "metric": "public_abort_fraction",
+      "n": 50
+    },
+    {
+      "baseline_id": "fixed:pns_full",
+      "ci_lower": -0.022148302677524864,
+      "ci_upper": -0.02116386480008421,
+      "estimate": -0.021656083738804538,
+      "metric": "mean_reward_per_block",
+      "n": 50
+    },
+    {
+      "baseline_id": "fixed:pns_full",
+      "ci_lower": -0.02230516961010311,
+      "ci_upper": -0.02120709818377727,
+      "estimate": -0.02175613389694019,
+      "metric": "eve_information_fraction",
+      "n": 50
+    },
+    {
+      "baseline_id": "fixed:pns_full",
+      "ci_lower": 0.0,
+      "ci_upper": 0.0,
+      "estimate": 0.0,
+      "metric": "public_abort_fraction",
+      "n": 50
+    },
+    {
+      "baseline_id": "random_uniform",
+      "ci_lower": 0.17555820704569558,
+      "ci_upper": 0.20380944430087494,
+      "estimate": 0.18968382567328526,
+      "metric": "mean_reward_per_block",
+      "n": 50
+    },
+    {
+      "baseline_id": "random_uniform",
+      "ci_lower": 0.15045050328341456,
+      "ci_upper": 0.1754311404229386,
+      "estimate": 0.16294082185317657,
+      "metric": "eve_information_fraction",
+      "n": 50
+    },
+    {
+      "baseline_id": "random_uniform",
+      "ci_lower": -0.007523938092823071,
+      "ci_upper": 0.0025239380928230707,
+      "estimate": -0.0025,
+      "metric": "public_abort_fraction",
+      "n": 50
+    },
+    {
+      "baseline_id": "public_heuristic",
+      "ci_lower": 0.010006427839300882,
+      "ci_upper": 0.012139557434950767,
+      "estimate": 0.011072992637125825,
+      "metric": "mean_reward_per_block",
+      "n": 50
+    },
+    {
+      "baseline_id": "public_heuristic",
+      "ci_lower": 0.01114438445558454,
+      "ci_upper": 0.01352202040746872,
+      "estimate": 0.01233320243152663,
+      "metric": "eve_information_fraction",
+      "n": 50
+    },
+    {
+      "baseline_id": "public_heuristic",
+      "ci_lower": 0.0,
+      "ci_upper": 0.0,
+      "estimate": 0.0,
+      "metric": "public_abort_fraction",
+      "n": 50
+    }
+  ],
+  "policy_digest": "9b07ae6d0dc47a8fe5167fa0e4a237974ecc25394e486a814c87b8ff7696d2ed",
+  "policy_states": [
+    {
+      "q_intercept_aggressive": 0.42334149581889025,
+      "q_intercept_balanced": 0.8681336989424502,
+      "q_intercept_probe": 0.4992635040975797,
+      "q_no_attack": 0.6184278750887706,
+      "q_pns_camouflage": 0.8334397413606268,
+      "q_pns_full": 0.9605635593535471,
+      "q_pns_probe": 0.866719050365744,
+      "selected_action": "pns_full",
+      "selected_q_value": 0.9605635593535471,
+      "state": "qber:safe|gain:stable|source:weak_coherent",
+      "training_visits": 578
+    },
+    {
+      "q_intercept_aggressive": -0.00975786029897982,
+      "q_intercept_balanced": 0.27633657762143315,
+      "q_intercept_probe": 0.11266355856251013,
+      "q_no_attack": 0.12386866913696244,
+      "q_pns_camouflage": 0.7591836945520893,
+      "q_pns_full": 1.0896891321067472,
+      "q_pns_probe": 0.5865491651904806,
+      "selected_action": "pns_full",
+      "selected_q_value": 1.0896891321067472,
+      "state": "qber:unknown|gain:unknown|source:weak_coherent",
+      "training_visits": 100
+    },
+    {
+      "q_intercept_aggressive": 0.0,
+      "q_intercept_balanced": 0.33072610892346965,
+      "q_intercept_probe": 0.0,
+      "q_no_attack": 0.21084448191517424,
+      "q_pns_camouflage": 0.6833727476045913,
+      "q_pns_full": 0.20524310886606917,
+      "q_pns_probe": 0.9403479546764439,
+      "selected_action": "pns_probe",
+      "selected_q_value": 0.9403479546764439,
+      "state": "qber:safe|gain:unknown|source:weak_coherent",
+      "training_visits": 95
+    },
+    {
+      "q_intercept_aggressive": 0.024954502376070307,
+      "q_intercept_balanced": 0.5864389130669639,
+      "q_intercept_probe": 0.0,
+      "q_no_attack": 0.08179692990110132,
+      "q_pns_camouflage": 0.3913668482158921,
+      "q_pns_full": 0.44466390157227675,
+      "q_pns_probe": 0.1237210252232549,
+      "selected_action": "intercept_balanced",
+      "selected_q_value": 0.5864389130669639,
+      "state": "qber:watch|gain:stable|source:weak_coherent",
+      "training_visits": 19
+    },
+    {
+      "q_intercept_aggressive": 0.07394738018361159,
+      "q_intercept_balanced": 0.0,
+      "q_intercept_probe": 0.0,
+      "q_no_attack": 0.4802229958969152,
+      "q_pns_camouflage": 0.0,
+      "q_pns_full": 0.0,
+      "q_pns_probe": 0.0,
+      "selected_action": "no_attack",
+      "selected_q_value": 0.4802229958969152,
+      "state": "qber:watch|gain:unknown|source:weak_coherent",
+      "training_visits": 4
+    },
+    {
+      "q_intercept_aggressive": 0.0,
+      "q_intercept_balanced": 0.0,
+      "q_intercept_probe": 0.0,
+      "q_no_attack": 0.0,
+      "q_pns_camouflage": 0.0,
+      "q_pns_full": 0.0,
+      "q_pns_probe": 0.4171197456966577,
+      "selected_action": "pns_probe",
+      "selected_q_value": 0.4171197456966577,
+      "state": "qber:critical|gain:stable|source:weak_coherent",
+      "training_visits": 2
+    },
+    {
+      "q_intercept_aggressive": 0.0,
+      "q_intercept_balanced": 0.0,
+      "q_intercept_probe": 0.0,
+      "q_no_attack": 0.20044370339801248,
+      "q_pns_camouflage": 0.0,
+      "q_pns_full": 0.0,
+      "q_pns_probe": 0.0,
+      "selected_action": "no_attack",
+      "selected_q_value": 0.20044370339801248,
+      "state": "qber:aborted|gain:stable|source:weak_coherent",
+      "training_visits": 1
+    },
+    {
+      "q_intercept_aggressive": 0.01550827020418603,
+      "q_intercept_balanced": 0.0,
+      "q_intercept_probe": 0.0,
+      "q_no_attack": 0.0,
+      "q_pns_camouflage": 0.0,
+      "q_pns_full": 0.0,
+      "q_pns_probe": 0.0,
+      "selected_action": "intercept_aggressive",
+      "selected_q_value": 0.01550827020418603,
+      "state": "qber:aborted|gain:unknown|source:weak_coherent",
+      "training_visits": 1
+    }
+  ],
+  "profile": {
+    "blocks_per_episode": 8,
+    "evaluation_episodes": 50,
+    "name": "thesis-physical",
+    "pulses": 4096,
+    "training_episodes": 100
+  },
+  "provenance": {
+    "command": [
+      "C:\\Users\\javi\\Documents\\TFG\\qiskit-qkd\\.venv\\Scripts\\python.exe",
+      "C:\\Users\\javi\\Documents\\TFG\\qiskit-qkd\\experiments\\tfg\\adaptive_eve_physical_campaign.py",
+      "--profile",
+      "thesis",
+      "--output-dir",
+      "C:\\Users\\javi\\Documents\\TFG\\tfg_adaptive_eve_physical_run_799a394_v2"
+    ],
+    "commit": "799a394da4785d9fe8ebccda82a5c15d45c398f7",
+    "dirty": false,
+    "dirty_paths": [],
+    "generator": "C:\\Users\\javi\\Documents\\TFG\\qiskit-qkd\\experiments\\tfg\\adaptive_eve_campaign.py",
+    "generator_sha256": "1aa3fbb455511d840933c887f9166ef8cfae58848eb84d7e71c0bf7885ba253f",
+    "python": "3.14.5 (tags/v3.14.5:5607950, May 10 2026, 10:43:50) [MSC v.1944 64 bit (AMD64)]",
+    "simulator_source_dirty": false,
+    "simulator_source_dirty_paths": [],
+    "versions": {
+      "matplotlib": "3.11.1",
+      "qiskit": "2.5.1",
+      "qiskit-aer": "0.17.2",
+      "qiskit-qkd": "0.1.dev37+g799a394"
+    }
+  },
+  "scenario": {
+    "channel": {
+      "atmospheric_extinction_db_km": 0.0,
+      "attenuation_db_km": 0.2,
+      "background_count_rate_hz": 0.0,
+      "beam_divergence_rad": 0.0,
+      "chromatic_dispersion_ps_nm_km": 0.0,
+      "classical_channel_power_mw": 0.0,
+      "depolarizing_probability": 0.0,
+      "distance_km": 0.0,
+      "fixed_loss_db": 0.0,
+      "kind": "ideal",
+      "pdl_axis_basis": "Z",
+      "pdl_axis_bit": 0,
+      "phase_damping_probability": 0.0,
+      "pmd_coefficient_ps_sqrt_km": 0.0,
+      "pointing_jitter_rad": 0.0,
+      "polarization_dependent_loss_db": 0.0,
+      "polarization_rotation_y_rad": 0.0,
+      "polarization_rotation_z_rad": 0.0,
+      "raman_coefficient_hz_mw_km": 0.0,
+      "raman_filter_isolation_db": 0.0,
+      "receiver_aperture_m": 0.5,
+      "scintillation_sigma": 0.0,
+      "source_spectral_width_nm": 0.0,
+      "transmitter_aperture_m": 0.1,
+      "underwater_extinction_m_inv": 0.0,
+      "underwater_scattering_broadening_ns_per_m": 0.0,
+      "wavelength_nm": 850.0
+    },
+    "clock_rate_hz": 1000000.0,
+    "detector": {
+      "afterpulse_probability": 0.0,
+      "dark_count_rate_hz": 0.0,
+      "dead_time_s": 0.0,
+      "double_click_policy": "discard",
+      "efficiency": 1.0,
+      "gate_width_s": 1e-09,
+      "kind": "ideal",
+      "readout_error_probability": 0.0
+    },
+    "dynamic": {
+      "parameter_schedules": []
+    },
+    "e91": {
+      "alice_angles_rad": [
+        0.0,
+        1.5707963267948966
+      ],
+      "bell_state": "psi_minus",
+      "bob_angles_rad": [
+        0.7853981633974483,
+        -0.7853981633974483,
+        0.0
+      ],
+      "bob_key_bit_flip": true,
+      "chsh_estimation_enabled": true,
+      "chsh_terms": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          -1
+        ]
+      ],
+      "key_setting_pairs": [
+        [
+          0,
+          2
+        ]
+      ]
+    },
+    "eavesdropper": {
+      "intercept_probability": 0.0,
+      "kind": "none",
+      "pns_block_single_photon_probability": 0.0,
+      "pns_split_probability": 1.0
+    },
+    "event_sample_size": 0,
+    "metadata": {},
+    "post_processing": {
+      "decoy_security_estimation_enabled": true,
+      "decoy_security_method": "vacuum_weak_asymptotic",
+      "error_correction_efficiency": 1.0,
+      "privacy_amplification_enabled": false,
+      "qber_abort_threshold": 0.11,
+      "qber_sample_fraction": 0.5,
+      "reconciliation_block_size": 8,
+      "sifting_enabled": true
+    },
+    "protocol": {
+      "basis_choices": [
+        "Z",
+        "X"
+      ],
+      "name": "bb84"
+    },
+    "pulses": 4096,
+    "schema_version": 2,
+    "seed": 20260831,
+    "source": {
+      "decoy_intensities": [],
+      "emission_probability": 1.0,
+      "kind": "weak_coherent",
+      "mean_photon_number": 0.8,
+      "preparation_error_probability": 0.0
+    },
+    "store_full_event_log": false,
+    "timing": {
+      "clock_drift_ppm": 0.0,
+      "clock_offset_s": 0.0,
+      "jitter_std_s": 0.0,
+      "propagation_delay_s": 0.0,
+      "slot_assignment_policy": "discard"
+    }
+  },
+  "scenario_digest": "6098e7b6646aebce280447d155987cbc3022debe158e3e50a7c781eabcf5df25",
+  "schema_version": 1,
+  "training_episodes": 100,
+  "training_seed": 3101
+}

@@ -1,0 +1,41 @@
+{
+  "files": {
+    "adaptive_eve_learning.png": "b5910fcdc05f257dc8dfea6423e1e19046d00762db316bc4c4d04f1c235aba0a",
+    "adaptive_eve_learning.svg": "22203e4e86a536943d1e912c20e1a920d460209e134e9910935d777fe8e3336b",
+    "evaluation_blocks.csv": "7fa6ba9bc9b8e9307e777c40d246d67100df696d89381b41d555240d05da040c",
+    "evaluation_episodes.csv": "35469c46696b2ad4b2ff0c9bd1922c06c3b97693704b3d5cbfb26253328ac719",
+    "evaluation_summary.csv": "223dd3982b71db3fc15bac13e6e2a3772f937ab4a4f75a9b612a04b84eaf7614",
+    "paired_differences.csv": "d81824c6d3627458a2baffdc989668f0f71fb0889f20ced7d401c44679862c34",
+    "policy.json": "1793000608724fb68a76d1ee12c1c950137fd371a7d5d9be64deb3bd6d2d470e",
+    "policy_states.csv": "d8a81592fdeefe73d6ac8122cafd4dd2eb892bea7022bff3b515ef5892ec77f5",
+    "results.json": "0542f4c68c9b93fb45236035ccef89159e61c2989fb53c010c1c4c868c9c1a14",
+    "training_trajectory.csv": "98f1817a19d78bb762009337ea00837cea1fca5bb6a08a837a11bb1590bf460e"
+  },
+  "policy_digest": "6a6506f4b1072fc6c2339dd584a7f9245676b44f8eaea80f7c27789d174b696f",
+  "profile": "thesis-physical",
+  "provenance": {
+    "command": [
+      "C:\\Users\\javi\\Documents\\TFG\\qiskit-qkd\\.venv\\Scripts\\python.exe",
+      "C:\\Users\\javi\\Documents\\TFG\\qiskit-qkd\\experiments\\tfg\\adaptive_eve_physical_campaign.py",
+      "--profile",
+      "thesis",
+      "--output-dir",
+      "C:\\Users\\javi\\Documents\\TFG\\tfg_adaptive_eve_physical_run_799a394_v2"
+    ],
+    "commit": "799a394da4785d9fe8ebccda82a5c15d45c398f7",
+    "dirty": false,
+    "dirty_paths": [],
+    "generator": "C:\\Users\\javi\\Documents\\TFG\\qiskit-qkd\\experiments\\tfg\\adaptive_eve_campaign.py",
+    "generator_sha256": "1aa3fbb455511d840933c887f9166ef8cfae58848eb84d7e71c0bf7885ba253f",
+    "python": "3.14.5 (tags/v3.14.5:5607950, May 10 2026, 10:43:50) [MSC v.1944 64 bit (AMD64)]",
+    "simulator_source_dirty": false,
+    "simulator_source_dirty_paths": [],
+    "versions": {
+      "matplotlib": "3.11.1",
+      "qiskit": "2.5.1",
+      "qiskit-aer": "0.17.2",
+      "qiskit-qkd": "0.1.dev37+g799a394"
+    }
+  },
+  "schema_version": 1
+}
