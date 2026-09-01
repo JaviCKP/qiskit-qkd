@@ -1,0 +1,241 @@
+case,detected,errors,experiment,gain,intensity,multi_photon,pulses,qber,repetition,seed,sifted,single_photon,zero_photon
+sin Eve,1826,0,exp07_senuelo_pns,0.26220562894887994,signal,851,6964,0.0,0,104729,904,2277,3836
+sin Eve,185,0,exp07_senuelo_pns,0.09024390243902439,decoy,35,2050,0.0,0,104729,95,330,1685
+sin Eve,0,0,exp07_senuelo_pns,0.0,vacuum,0,986,0.0,0,104729,0,0,986
+sin Eve,1806,0,exp07_senuelo_pns,0.2587021916630855,signal,860,6981,0.0,1,130363,928,2279,3842
+sin Eve,194,0,exp07_senuelo_pns,0.09637357178340784,decoy,36,2013,0.0,1,130363,106,337,1640
+sin Eve,0,0,exp07_senuelo_pns,0.0,vacuum,0,1006,0.0,1,130363,0,0,1006
+sin Eve,1830,0,exp07_senuelo_pns,0.2615032866533295,signal,904,6998,0.0,2,155921,903,2240,3854
+sin Eve,181,0,exp07_senuelo_pns,0.08898721730580138,decoy,30,2034,0.0,2,155921,84,327,1677
+sin Eve,0,0,exp07_senuelo_pns,0.0,vacuum,0,968,0.0,2,155921,0,0,968
+sin Eve,1857,0,exp07_senuelo_pns,0.2627334465195246,signal,838,7068,0.0,3,181081,920,2327,3903
+sin Eve,210,0,exp07_senuelo_pns,0.10584677419354839,decoy,48,1984,0.0,3,181081,111,337,1599
+sin Eve,0,0,exp07_senuelo_pns,0.0,vacuum,0,948,0.0,3,181081,0,0,948
+sin Eve,1815,0,exp07_senuelo_pns,0.2605138510119133,signal,818,6967,0.0,4,206369,890,2275,3874
+sin Eve,182,0,exp07_senuelo_pns,0.0912280701754386,decoy,40,1995,0.0,4,206369,90,313,1642
+sin Eve,0,0,exp07_senuelo_pns,0.0,vacuum,0,1038,0.0,4,206369,0,0,1038
+sin Eve,1799,0,exp07_senuelo_pns,0.25659677649408075,signal,820,7011,0.0,5,231479,935,2324,3867
+sin Eve,179,0,exp07_senuelo_pns,0.08883374689826302,decoy,29,2015,0.0,5,231479,100,317,1669
+sin Eve,0,0,exp07_senuelo_pns,0.0,vacuum,0,974,0.0,5,231479,0,0,974
+sin Eve,1763,0,exp07_senuelo_pns,0.2529411764705882,signal,843,6970,0.0,6,256739,895,2274,3853
+sin Eve,175,0,exp07_senuelo_pns,0.08763144717075613,decoy,44,1997,0.0,6,256739,94,320,1633
+sin Eve,0,0,exp07_senuelo_pns,0.0,vacuum,0,1033,0.0,6,256739,0,0,1033
+sin Eve,1824,0,exp07_senuelo_pns,0.2594225572464799,signal,866,7031,0.0,7,281921,859,2253,3912
+sin Eve,203,0,exp07_senuelo_pns,0.1004950495049505,decoy,31,2020,0.0,7,281921,110,333,1656
+sin Eve,0,0,exp07_senuelo_pns,0.0,vacuum,0,949,0.0,7,281921,0,0,949
+sin Eve,1787,0,exp07_senuelo_pns,0.25634772629464925,signal,841,6971,0.0,8,307163,874,2287,3843
+sin Eve,182,0,exp07_senuelo_pns,0.09018830525272548,decoy,30,2018,0.0,8,307163,99,323,1665
+sin Eve,0,0,exp07_senuelo_pns,0.0,vacuum,0,1011,0.0,8,307163,0,0,1011
+sin Eve,1746,0,exp07_senuelo_pns,0.2507900028727377,signal,832,6962,0.0,9,332417,881,2221,3909
+sin Eve,163,0,exp07_senuelo_pns,0.08199195171026157,decoy,40,1988,0.0,9,332417,83,283,1665
+sin Eve,0,0,exp07_senuelo_pns,0.0,vacuum,0,1050,0.0,9,332417,0,0,1050
+sin Eve,1816,0,exp07_senuelo_pns,0.26204906204906203,signal,880,6930,0.0,10,357671,916,2240,3810
+sin Eve,187,0,exp07_senuelo_pns,0.09257425742574257,decoy,47,2020,0.0,10,357671,100,310,1663
+sin Eve,0,0,exp07_senuelo_pns,0.0,vacuum,0,1050,0.0,10,357671,0,0,1050
+sin Eve,1851,0,exp07_senuelo_pns,0.26767895878524944,signal,825,6915,0.0,11,382913,916,2334,3756
+sin Eve,207,0,exp07_senuelo_pns,0.09971098265895954,decoy,36,2076,0.0,11,382913,98,345,1695
+sin Eve,0,0,exp07_senuelo_pns,0.0,vacuum,0,1009,0.0,11,382913,0,0,1009
+sin Eve,1846,0,exp07_senuelo_pns,0.26542056074766357,signal,856,6955,0.0,12,408149,931,2336,3763
+sin Eve,169,0,exp07_senuelo_pns,0.08399602385685885,decoy,28,2012,0.0,12,408149,77,337,1647
+sin Eve,0,0,exp07_senuelo_pns,0.0,vacuum,0,1033,0.0,12,408149,0,0,1033
+sin Eve,1802,0,exp07_senuelo_pns,0.2565489749430524,signal,861,7024,0.0,13,433399,927,2323,3840
+sin Eve,194,0,exp07_senuelo_pns,0.09651741293532339,decoy,37,2010,0.0,13,433399,107,347,1626
+sin Eve,0,0,exp07_senuelo_pns,0.0,vacuum,0,966,0.0,13,433399,0,0,966
+sin Eve,1834,0,exp07_senuelo_pns,0.26136525580732506,signal,860,7017,0.0,14,458647,928,2349,3808
+sin Eve,206,0,exp07_senuelo_pns,0.10774058577405858,decoy,28,1912,0.0,14,458647,114,341,1543
+sin Eve,0,0,exp07_senuelo_pns,0.0,vacuum,0,1071,0.0,14,458647,0,0,1071
+sin Eve,1812,0,exp07_senuelo_pns,0.2571306939123031,signal,813,7047,0.0,15,483883,908,2365,3869
+sin Eve,193,0,exp07_senuelo_pns,0.09621136590229312,decoy,40,2006,0.0,15,483883,95,328,1638
+sin Eve,0,0,exp07_senuelo_pns,0.0,vacuum,0,947,0.0,15,483883,0,0,947
+sin Eve,1883,0,exp07_senuelo_pns,0.26705431853637784,signal,844,7051,0.0,16,509123,927,2397,3810
+sin Eve,200,0,exp07_senuelo_pns,0.10020040080160321,decoy,40,1996,0.0,16,509123,113,320,1636
+sin Eve,0,0,exp07_senuelo_pns,0.0,vacuum,0,953,0.0,16,509123,0,0,953
+sin Eve,1832,0,exp07_senuelo_pns,0.26059743954480796,signal,856,7030,0.0,17,534367,922,2321,3853
+sin Eve,195,0,exp07_senuelo_pns,0.0995405819295559,decoy,27,1959,0.0,17,534367,98,342,1590
+sin Eve,0,0,exp07_senuelo_pns,0.0,vacuum,0,1011,0.0,17,534367,0,0,1011
+sin Eve,1753,0,exp07_senuelo_pns,0.24847625797306874,signal,830,7055,0.0,18,559607,865,2296,3929
+sin Eve,180,0,exp07_senuelo_pns,0.09264024704065878,decoy,30,1943,0.0,18,559607,105,309,1604
+sin Eve,0,0,exp07_senuelo_pns,0.0,vacuum,0,1002,0.0,18,559607,0,0,1002
+sin Eve,1794,0,exp07_senuelo_pns,0.2577215917253268,signal,819,6961,0.0,19,584861,893,2279,3863
+sin Eve,176,0,exp07_senuelo_pns,0.08760577401692385,decoy,36,2009,0.0,19,584861,97,300,1673
+sin Eve,0,0,exp07_senuelo_pns,0.0,vacuum,0,1030,0.0,19,584861,0,0,1030
+PNS pre_loss,1644,0,exp07_senuelo_pns,0.23542889875411716,signal,851,6983,0.0,0,104729,815,2310,3822
+PNS pre_loss,173,0,exp07_senuelo_pns,0.08517971442639094,decoy,32,2031,0.0,0,104729,90,331,1668
+PNS pre_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,986,0.0,0,104729,0,0,986
+PNS pre_loss,1606,0,exp07_senuelo_pns,0.22933028701984864,signal,797,7003,0.0,1,130363,816,2308,3898
+PNS pre_loss,168,0,exp07_senuelo_pns,0.08425275827482448,decoy,31,1994,0.0,1,130363,90,317,1646
+PNS pre_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,1003,0.0,1,130363,0,0,1003
+PNS pre_loss,1622,0,exp07_senuelo_pns,0.23062704393573155,signal,901,7033,0.0,2,155921,789,2245,3887
+PNS pre_loss,181,0,exp07_senuelo_pns,0.09027431421446384,decoy,27,2005,0.0,2,155921,81,323,1655
+PNS pre_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,962,0.0,2,155921,0,0,962
+PNS pre_loss,1610,0,exp07_senuelo_pns,0.22983583154889364,signal,843,7005,0.0,3,181081,794,2282,3880
+PNS pre_loss,184,0,exp07_senuelo_pns,0.09095402867029165,decoy,45,2023,0.0,3,181081,85,324,1654
+PNS pre_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,972,0.0,3,181081,0,0,972
+PNS pre_loss,1550,0,exp07_senuelo_pns,0.22575007282260415,signal,821,6866,0.0,4,206369,759,2204,3841
+PNS pre_loss,176,0,exp07_senuelo_pns,0.0854368932038835,decoy,38,2060,0.0,4,206369,78,323,1699
+PNS pre_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,1074,0.0,4,206369,0,0,1074
+PNS pre_loss,1613,0,exp07_senuelo_pns,0.22937997724687145,signal,850,7032,0.0,5,231479,836,2282,3900
+PNS pre_loss,180,0,exp07_senuelo_pns,0.09058882737795672,decoy,32,1987,0.0,5,231479,87,329,1626
+PNS pre_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,981,0.0,5,231479,0,0,981
+PNS pre_loss,1598,0,exp07_senuelo_pns,0.228253106699043,signal,865,7001,0.0,6,256739,800,2289,3847
+PNS pre_loss,172,0,exp07_senuelo_pns,0.0866062437059416,decoy,44,1986,0.0,6,256739,81,325,1617
+PNS pre_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,1013,0.0,6,256739,0,0,1013
+PNS pre_loss,1597,0,exp07_senuelo_pns,0.2272015933987765,signal,864,7029,0.0,7,281921,797,2276,3889
+PNS pre_loss,197,0,exp07_senuelo_pns,0.09733201581027667,decoy,40,2024,0.0,7,281921,108,333,1651
+PNS pre_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,947,0.0,7,281921,0,0,947
+PNS pre_loss,1590,0,exp07_senuelo_pns,0.22927180966113914,signal,849,6935,0.0,8,307163,770,2249,3837
+PNS pre_loss,190,0,exp07_senuelo_pns,0.0921435499515034,decoy,27,2062,0.0,8,307163,92,364,1671
+PNS pre_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,1003,0.0,8,307163,0,0,1003
+PNS pre_loss,1553,0,exp07_senuelo_pns,0.2229399942578237,signal,837,6966,0.0,9,332417,800,2210,3919
+PNS pre_loss,158,0,exp07_senuelo_pns,0.07837301587301587,decoy,33,2016,0.0,9,332417,80,301,1682
+PNS pre_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,1018,0.0,9,332417,0,0,1018
+PNS pre_loss,1602,0,exp07_senuelo_pns,0.22882445364947865,signal,851,7001,0.0,10,357671,808,2208,3942
+PNS pre_loss,178,0,exp07_senuelo_pns,0.0898989898989899,decoy,31,1980,0.0,10,357671,91,312,1637
+PNS pre_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,1019,0.0,10,357671,0,0,1019
+PNS pre_loss,1650,0,exp07_senuelo_pns,0.23778642455685256,signal,802,6939,0.0,11,382913,814,2354,3783
+PNS pre_loss,190,0,exp07_senuelo_pns,0.09345794392523364,decoy,28,2033,0.0,11,382913,96,339,1666
+PNS pre_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,1028,0.0,11,382913,0,0,1028
+PNS pre_loss,1686,0,exp07_senuelo_pns,0.24106376894480983,signal,862,6994,0.0,12,408149,834,2330,3802
+PNS pre_loss,157,0,exp07_senuelo_pns,0.07933299646286003,decoy,28,1979,0.0,12,408149,76,313,1638
+PNS pre_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,1027,0.0,12,408149,0,0,1027
+PNS pre_loss,1606,0,exp07_senuelo_pns,0.22844950213371265,signal,887,7030,0.0,13,433399,835,2286,3857
+PNS pre_loss,181,0,exp07_senuelo_pns,0.09220580743759552,decoy,37,1963,0.0,13,433399,90,343,1583
+PNS pre_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,1007,0.0,13,433399,0,0,1007
+PNS pre_loss,1628,0,exp07_senuelo_pns,0.23400891188730774,signal,871,6957,0.0,14,458647,805,2278,3808
+PNS pre_loss,198,0,exp07_senuelo_pns,0.1004566210045662,decoy,30,1971,0.0,14,458647,106,339,1602
+PNS pre_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,1072,0.0,14,458647,0,0,1072
+PNS pre_loss,1680,0,exp07_senuelo_pns,0.23928215353938184,signal,859,7021,0.0,15,483883,840,2361,3801
+PNS pre_loss,181,0,exp07_senuelo_pns,0.08916256157635467,decoy,39,2030,0.0,15,483883,87,337,1654
+PNS pre_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,949,0.0,15,483883,0,0,949
+PNS pre_loss,1667,0,exp07_senuelo_pns,0.23756591135813027,signal,836,7017,0.0,16,509123,807,2380,3801
+PNS pre_loss,200,0,exp07_senuelo_pns,0.09818360333824251,decoy,42,2037,0.0,16,509123,108,336,1659
+PNS pre_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,946,0.0,16,509123,0,0,946
+PNS pre_loss,1623,0,exp07_senuelo_pns,0.23086770981507823,signal,850,7030,0.0,17,534367,816,2290,3890
+PNS pre_loss,183,0,exp07_senuelo_pns,0.09228441754916793,decoy,40,1983,0.0,17,534367,87,334,1609
+PNS pre_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,987,0.0,17,534367,0,0,987
+PNS pre_loss,1593,0,exp07_senuelo_pns,0.2255734919286321,signal,820,7062,0.0,18,559607,803,2328,3914
+PNS pre_loss,178,0,exp07_senuelo_pns,0.09213250517598344,decoy,33,1932,0.0,18,559607,94,315,1584
+PNS pre_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,1006,0.0,18,559607,0,0,1006
+PNS pre_loss,1638,0,exp07_senuelo_pns,0.23483870967741935,signal,837,6975,0.0,19,584861,831,2333,3805
+PNS pre_loss,161,0,exp07_senuelo_pns,0.07865168539325842,decoy,29,2047,0.0,19,584861,85,318,1700
+PNS pre_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,978,0.0,19,584861,0,0,978
+PNS post_loss,1826,0,exp07_senuelo_pns,0.26220562894887994,signal,851,6964,0.0,0,104729,904,2277,3836
+PNS post_loss,185,0,exp07_senuelo_pns,0.09024390243902439,decoy,35,2050,0.0,0,104729,95,330,1685
+PNS post_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,986,0.0,0,104729,0,0,986
+PNS post_loss,1806,0,exp07_senuelo_pns,0.2587021916630855,signal,860,6981,0.0,1,130363,928,2279,3842
+PNS post_loss,194,0,exp07_senuelo_pns,0.09637357178340784,decoy,36,2013,0.0,1,130363,106,337,1640
+PNS post_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,1006,0.0,1,130363,0,0,1006
+PNS post_loss,1830,0,exp07_senuelo_pns,0.2615032866533295,signal,904,6998,0.0,2,155921,903,2240,3854
+PNS post_loss,181,0,exp07_senuelo_pns,0.08898721730580138,decoy,30,2034,0.0,2,155921,84,327,1677
+PNS post_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,968,0.0,2,155921,0,0,968
+PNS post_loss,1857,0,exp07_senuelo_pns,0.2627334465195246,signal,838,7068,0.0,3,181081,920,2327,3903
+PNS post_loss,210,0,exp07_senuelo_pns,0.10584677419354839,decoy,48,1984,0.0,3,181081,111,337,1599
+PNS post_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,948,0.0,3,181081,0,0,948
+PNS post_loss,1815,0,exp07_senuelo_pns,0.2605138510119133,signal,818,6967,0.0,4,206369,890,2275,3874
+PNS post_loss,182,0,exp07_senuelo_pns,0.0912280701754386,decoy,40,1995,0.0,4,206369,90,313,1642
+PNS post_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,1038,0.0,4,206369,0,0,1038
+PNS post_loss,1799,0,exp07_senuelo_pns,0.25659677649408075,signal,820,7011,0.0,5,231479,935,2324,3867
+PNS post_loss,179,0,exp07_senuelo_pns,0.08883374689826302,decoy,29,2015,0.0,5,231479,100,317,1669
+PNS post_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,974,0.0,5,231479,0,0,974
+PNS post_loss,1763,0,exp07_senuelo_pns,0.2529411764705882,signal,843,6970,0.0,6,256739,895,2274,3853
+PNS post_loss,175,0,exp07_senuelo_pns,0.08763144717075613,decoy,44,1997,0.0,6,256739,94,320,1633
+PNS post_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,1033,0.0,6,256739,0,0,1033
+PNS post_loss,1824,0,exp07_senuelo_pns,0.2594225572464799,signal,866,7031,0.0,7,281921,859,2253,3912
+PNS post_loss,203,0,exp07_senuelo_pns,0.1004950495049505,decoy,31,2020,0.0,7,281921,110,333,1656
+PNS post_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,949,0.0,7,281921,0,0,949
+PNS post_loss,1787,0,exp07_senuelo_pns,0.25634772629464925,signal,841,6971,0.0,8,307163,874,2287,3843
+PNS post_loss,182,0,exp07_senuelo_pns,0.09018830525272548,decoy,30,2018,0.0,8,307163,99,323,1665
+PNS post_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,1011,0.0,8,307163,0,0,1011
+PNS post_loss,1746,0,exp07_senuelo_pns,0.2507900028727377,signal,832,6962,0.0,9,332417,881,2221,3909
+PNS post_loss,163,0,exp07_senuelo_pns,0.08199195171026157,decoy,40,1988,0.0,9,332417,83,283,1665
+PNS post_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,1050,0.0,9,332417,0,0,1050
+PNS post_loss,1816,0,exp07_senuelo_pns,0.26204906204906203,signal,880,6930,0.0,10,357671,916,2240,3810
+PNS post_loss,187,0,exp07_senuelo_pns,0.09257425742574257,decoy,47,2020,0.0,10,357671,100,310,1663
+PNS post_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,1050,0.0,10,357671,0,0,1050
+PNS post_loss,1851,0,exp07_senuelo_pns,0.26767895878524944,signal,825,6915,0.0,11,382913,916,2334,3756
+PNS post_loss,207,0,exp07_senuelo_pns,0.09971098265895954,decoy,36,2076,0.0,11,382913,98,345,1695
+PNS post_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,1009,0.0,11,382913,0,0,1009
+PNS post_loss,1846,0,exp07_senuelo_pns,0.26542056074766357,signal,856,6955,0.0,12,408149,931,2336,3763
+PNS post_loss,169,0,exp07_senuelo_pns,0.08399602385685885,decoy,28,2012,0.0,12,408149,77,337,1647
+PNS post_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,1033,0.0,12,408149,0,0,1033
+PNS post_loss,1802,0,exp07_senuelo_pns,0.2565489749430524,signal,861,7024,0.0,13,433399,927,2323,3840
+PNS post_loss,194,0,exp07_senuelo_pns,0.09651741293532339,decoy,37,2010,0.0,13,433399,107,347,1626
+PNS post_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,966,0.0,13,433399,0,0,966
+PNS post_loss,1834,0,exp07_senuelo_pns,0.26136525580732506,signal,860,7017,0.0,14,458647,928,2349,3808
+PNS post_loss,206,0,exp07_senuelo_pns,0.10774058577405858,decoy,28,1912,0.0,14,458647,114,341,1543
+PNS post_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,1071,0.0,14,458647,0,0,1071
+PNS post_loss,1812,0,exp07_senuelo_pns,0.2571306939123031,signal,813,7047,0.0,15,483883,908,2365,3869
+PNS post_loss,193,0,exp07_senuelo_pns,0.09621136590229312,decoy,40,2006,0.0,15,483883,95,328,1638
+PNS post_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,947,0.0,15,483883,0,0,947
+PNS post_loss,1883,0,exp07_senuelo_pns,0.26705431853637784,signal,844,7051,0.0,16,509123,927,2397,3810
+PNS post_loss,200,0,exp07_senuelo_pns,0.10020040080160321,decoy,40,1996,0.0,16,509123,113,320,1636
+PNS post_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,953,0.0,16,509123,0,0,953
+PNS post_loss,1832,0,exp07_senuelo_pns,0.26059743954480796,signal,856,7030,0.0,17,534367,922,2321,3853
+PNS post_loss,195,0,exp07_senuelo_pns,0.0995405819295559,decoy,27,1959,0.0,17,534367,98,342,1590
+PNS post_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,1011,0.0,17,534367,0,0,1011
+PNS post_loss,1753,0,exp07_senuelo_pns,0.24847625797306874,signal,830,7055,0.0,18,559607,865,2296,3929
+PNS post_loss,180,0,exp07_senuelo_pns,0.09264024704065878,decoy,30,1943,0.0,18,559607,105,309,1604
+PNS post_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,1002,0.0,18,559607,0,0,1002
+PNS post_loss,1794,0,exp07_senuelo_pns,0.2577215917253268,signal,819,6961,0.0,19,584861,893,2279,3863
+PNS post_loss,176,0,exp07_senuelo_pns,0.08760577401692385,decoy,36,2009,0.0,19,584861,97,300,1673
+PNS post_loss,0,0,exp07_senuelo_pns,0.0,vacuum,0,1030,0.0,19,584861,0,0,1030
+PNS pre_loss + bloqueo mono 0.5,1018,0,exp07_senuelo_pns,0.14626436781609195,signal,789,6960,0.0,0,104729,489,2353,3818
+PNS pre_loss + bloqueo mono 0.5,99,0,exp07_senuelo_pns,0.04822211397954213,decoy,31,2053,0.0,0,104729,40,339,1683
+PNS pre_loss + bloqueo mono 0.5,0,0,exp07_senuelo_pns,0.0,vacuum,0,987,0.0,0,104729,0,0,987
+PNS pre_loss + bloqueo mono 0.5,1009,0,exp07_senuelo_pns,0.1436707959561441,signal,829,7023,0.0,1,130363,495,2248,3946
+PNS pre_loss + bloqueo mono 0.5,94,0,exp07_senuelo_pns,0.047283702213279676,decoy,25,1988,0.0,1,130363,38,325,1638
+PNS pre_loss + bloqueo mono 0.5,0,0,exp07_senuelo_pns,0.0,vacuum,0,989,0.0,1,130363,0,0,989
+PNS pre_loss + bloqueo mono 0.5,1053,0,exp07_senuelo_pns,0.15090283748925193,signal,851,6978,0.0,2,155921,544,2215,3912
+PNS pre_loss + bloqueo mono 0.5,90,0,exp07_senuelo_pns,0.04407443682664055,decoy,36,2042,0.0,2,155921,42,327,1679
+PNS pre_loss + bloqueo mono 0.5,0,0,exp07_senuelo_pns,0.0,vacuum,0,980,0.0,2,155921,0,0,980
+PNS pre_loss + bloqueo mono 0.5,1084,0,exp07_senuelo_pns,0.15375886524822696,signal,880,7050,0.0,3,181081,556,2351,3819
+PNS pre_loss + bloqueo mono 0.5,108,0,exp07_senuelo_pns,0.053946053946053944,decoy,28,2002,0.0,3,181081,50,339,1635
+PNS pre_loss + bloqueo mono 0.5,0,0,exp07_senuelo_pns,0.0,vacuum,0,948,0.0,3,181081,0,0,948
+PNS pre_loss + bloqueo mono 0.5,1033,0,exp07_senuelo_pns,0.14871868701410884,signal,842,6946,0.0,4,206369,519,2235,3869
+PNS pre_loss + bloqueo mono 0.5,111,0,exp07_senuelo_pns,0.05552776388194097,decoy,31,1999,0.0,4,206369,57,312,1656
+PNS pre_loss + bloqueo mono 0.5,0,0,exp07_senuelo_pns,0.0,vacuum,0,1055,0.0,4,206369,0,0,1055
+PNS pre_loss + bloqueo mono 0.5,1063,0,exp07_senuelo_pns,0.1531700288184438,signal,832,6940,0.0,5,231479,573,2284,3824
+PNS pre_loss + bloqueo mono 0.5,104,0,exp07_senuelo_pns,0.051767048282727726,decoy,29,2009,0.0,5,231479,55,335,1645
+PNS pre_loss + bloqueo mono 0.5,0,0,exp07_senuelo_pns,0.0,vacuum,0,1051,0.0,5,231479,0,0,1051
+PNS pre_loss + bloqueo mono 0.5,1048,0,exp07_senuelo_pns,0.14994992130490772,signal,835,6989,0.0,6,256739,531,2298,3856
+PNS pre_loss + bloqueo mono 0.5,113,0,exp07_senuelo_pns,0.05647176411794103,decoy,50,2001,0.0,6,256739,63,339,1612
+PNS pre_loss + bloqueo mono 0.5,0,0,exp07_senuelo_pns,0.0,vacuum,0,1010,0.0,6,256739,0,0,1010
+PNS pre_loss + bloqueo mono 0.5,1049,0,exp07_senuelo_pns,0.1475801913337085,signal,860,7108,0.0,7,281921,529,2293,3955
+PNS pre_loss + bloqueo mono 0.5,72,0,exp07_senuelo_pns,0.03660396542958821,decoy,28,1967,0.0,7,281921,31,317,1622
+PNS pre_loss + bloqueo mono 0.5,0,0,exp07_senuelo_pns,0.0,vacuum,0,925,0.0,7,281921,0,0,925
+PNS pre_loss + bloqueo mono 0.5,1036,0,exp07_senuelo_pns,0.1497326203208556,signal,831,6919,0.0,8,307163,539,2245,3843
+PNS pre_loss + bloqueo mono 0.5,113,0,exp07_senuelo_pns,0.056051587301587304,decoy,34,2016,0.0,8,307163,62,330,1652
+PNS pre_loss + bloqueo mono 0.5,0,0,exp07_senuelo_pns,0.0,vacuum,0,1065,0.0,8,307163,0,0,1065
+PNS pre_loss + bloqueo mono 0.5,1051,0,exp07_senuelo_pns,0.14967245798917686,signal,877,7022,0.0,9,332417,513,2261,3884
+PNS pre_loss + bloqueo mono 0.5,86,0,exp07_senuelo_pns,0.04389994895354773,decoy,35,1959,0.0,9,332417,42,280,1644
+PNS pre_loss + bloqueo mono 0.5,0,0,exp07_senuelo_pns,0.0,vacuum,0,1019,0.0,9,332417,0,0,1019
+PNS pre_loss + bloqueo mono 0.5,1096,0,exp07_senuelo_pns,0.15797059671375036,signal,862,6938,0.0,10,357671,565,2238,3838
+PNS pre_loss + bloqueo mono 0.5,106,0,exp07_senuelo_pns,0.05250123823675087,decoy,39,2019,0.0,10,357671,51,326,1654
+PNS pre_loss + bloqueo mono 0.5,0,0,exp07_senuelo_pns,0.0,vacuum,0,1043,0.0,10,357671,0,0,1043
+PNS pre_loss + bloqueo mono 0.5,1001,0,exp07_senuelo_pns,0.14572718008443733,signal,832,6869,0.0,11,382913,533,2266,3771
+PNS pre_loss + bloqueo mono 0.5,109,0,exp07_senuelo_pns,0.051979017644253694,decoy,28,2097,0.0,11,382913,52,337,1732
+PNS pre_loss + bloqueo mono 0.5,0,0,exp07_senuelo_pns,0.0,vacuum,0,1034,0.0,11,382913,0,0,1034
+PNS pre_loss + bloqueo mono 0.5,1035,0,exp07_senuelo_pns,0.14845094664371772,signal,900,6972,0.0,12,408149,518,2218,3854
+PNS pre_loss + bloqueo mono 0.5,77,0,exp07_senuelo_pns,0.03842315369261477,decoy,24,2004,0.0,12,408149,43,328,1652
+PNS pre_loss + bloqueo mono 0.5,0,0,exp07_senuelo_pns,0.0,vacuum,0,1024,0.0,12,408149,0,0,1024
+PNS pre_loss + bloqueo mono 0.5,1052,0,exp07_senuelo_pns,0.15013557870700728,signal,899,7007,0.0,13,433399,528,2303,3805
+PNS pre_loss + bloqueo mono 0.5,116,0,exp07_senuelo_pns,0.05776892430278884,decoy,35,2008,0.0,13,433399,63,358,1615
+PNS pre_loss + bloqueo mono 0.5,0,0,exp07_senuelo_pns,0.0,vacuum,0,985,0.0,13,433399,0,0,985
+PNS pre_loss + bloqueo mono 0.5,1081,0,exp07_senuelo_pns,0.15394474508686984,signal,863,7022,0.0,14,458647,537,2313,3846
+PNS pre_loss + bloqueo mono 0.5,93,0,exp07_senuelo_pns,0.047400611620795105,decoy,22,1962,0.0,14,458647,40,345,1595
+PNS pre_loss + bloqueo mono 0.5,0,0,exp07_senuelo_pns,0.0,vacuum,0,1016,0.0,14,458647,0,0,1016
+PNS pre_loss + bloqueo mono 0.5,1041,0,exp07_senuelo_pns,0.14816396242527755,signal,877,7026,0.0,15,483883,537,2354,3795
+PNS pre_loss + bloqueo mono 0.5,111,0,exp07_senuelo_pns,0.05544455544455545,decoy,37,2002,0.0,15,483883,54,338,1627
+PNS pre_loss + bloqueo mono 0.5,0,0,exp07_senuelo_pns,0.0,vacuum,0,972,0.0,15,483883,0,0,972
+PNS pre_loss + bloqueo mono 0.5,1092,0,exp07_senuelo_pns,0.15500354861603974,signal,862,7045,0.0,16,509123,522,2379,3804
+PNS pre_loss + bloqueo mono 0.5,102,0,exp07_senuelo_pns,0.050746268656716415,decoy,33,2010,0.0,16,509123,53,331,1646
+PNS pre_loss + bloqueo mono 0.5,0,0,exp07_senuelo_pns,0.0,vacuum,0,945,0.0,16,509123,0,0,945
+PNS pre_loss + bloqueo mono 0.5,1049,0,exp07_senuelo_pns,0.14926010244735344,signal,826,7028,0.0,17,534367,526,2305,3897
+PNS pre_loss + bloqueo mono 0.5,95,0,exp07_senuelo_pns,0.04894384337970119,decoy,39,1941,0.0,17,534367,54,332,1570
+PNS pre_loss + bloqueo mono 0.5,0,0,exp07_senuelo_pns,0.0,vacuum,0,1031,0.0,17,534367,0,0,1031
+PNS pre_loss + bloqueo mono 0.5,997,0,exp07_senuelo_pns,0.14255075779239348,signal,804,6994,0.0,18,559607,474,2226,3964
+PNS pre_loss + bloqueo mono 0.5,99,0,exp07_senuelo_pns,0.049723756906077346,decoy,36,1991,0.0,18,559607,60,328,1627
+PNS pre_loss + bloqueo mono 0.5,0,0,exp07_senuelo_pns,0.0,vacuum,0,1015,0.0,18,559607,0,0,1015
+PNS pre_loss + bloqueo mono 0.5,1027,0,exp07_senuelo_pns,0.14785488050676648,signal,847,6946,0.0,19,584861,500,2271,3828
+PNS pre_loss + bloqueo mono 0.5,99,0,exp07_senuelo_pns,0.0484818805093046,decoy,30,2042,0.0,19,584861,56,325,1687
+PNS pre_loss + bloqueo mono 0.5,0,0,exp07_senuelo_pns,0.0,vacuum,0,1012,0.0,19,584861,0,0,1012
