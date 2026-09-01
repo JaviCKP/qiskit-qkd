@@ -141,6 +141,13 @@ def _mean(values: Sequence[float]) -> float | None:
 
 
 def _summary(values: Sequence[float]) -> dict[str, int | float | None]:
+    if not values:
+        return {
+            "n": 0,
+            "estimate": None,
+            "ci_lower": None,
+            "ci_upper": None,
+        }
     interval = t_interval(values, level=CONFIDENCE_LEVEL)
     return {
         "n": len(values),
@@ -152,6 +159,7 @@ def _summary(values: Sequence[float]) -> dict[str, int | float | None]:
 
 def _evaluation_summaries(
     evaluation: AdaptiveEveEvaluationResult,
+    evaluation_blocks: Sequence[Mapping[str, Any]],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     metric_names = (
         "mean_reward_per_block",
@@ -196,6 +204,26 @@ def _evaluation_summaries(
             ]
             for key, value in _summary(values).items():
                 output[f"{metric}_{key}"] = value
+        agent_blocks = [
+            row for row in evaluation_blocks if row["agent_id"] == agent_id
+        ]
+        for metric, prefix in (
+            ("gain", "mean_gain"),
+            ("public_qber", "mean_public_qber"),
+        ):
+            by_episode: dict[int, list[float]] = {}
+            for row in agent_blocks:
+                value = row[metric]
+                if value is None:
+                    continue
+                by_episode.setdefault(int(row["episode"]), []).append(float(value))
+            episode_means = [
+                math.fsum(by_episode[index]) / len(by_episode[index])
+                for index in sorted(by_episode)
+                if by_episode[index]
+            ]
+            for key, value in _summary(episode_means).items():
+                output[f"{prefix}_{key}"] = value
         summaries.append(output)
 
     adaptive_id = "adaptive_frozen"
@@ -414,10 +442,17 @@ def run_campaign(
     output_dir: Path = DEFAULT_OUTPUT_DIR,
     *,
     profile: AdaptiveCampaignProfile = THESIS_PROFILE,
+    scenario: Scenario | None = None,
     allow_simulator_source_dirty: bool = False,
 ) -> dict[str, Any]:
     """Run training and paired evaluation, then publish an atomic bundle."""
 
+    if scenario is None:
+        scenario = _scenario(profile)
+    if not isinstance(scenario, Scenario):
+        raise TypeError("scenario must be a Scenario or None")
+    if scenario.pulses != profile.pulses:
+        raise ValueError("scenario.pulses must equal profile.pulses")
     destination = Path(output_dir)
     if destination.exists():
         raise FileExistsError(f"campaign output already exists: {destination}")
@@ -431,7 +466,6 @@ def run_campaign(
     stage = Path(
         tempfile.mkdtemp(prefix=f".{destination.name}-", dir=destination.parent)
     )
-    scenario = _scenario(profile)
     learner_config = _learner_config(profile)
     runner = AdaptiveEveRunner(config=learner_config)
     actions = runner.compatible_actions(scenario)
@@ -503,8 +537,12 @@ def run_campaign(
                     "eve_information": (
                         block.result.metrics.eve_information_estimate
                     ),
+                    "gain": block.observation.gain,
                     "public_qber": block.observation.public_qber,
+                    "qber_sample_size": block.observation.qber_sample_size,
                     "public_abort": block.observation.threshold_exceeded,
+                    "detected": block.result.metrics.detected,
+                    "sifted": block.result.metrics.sifted,
                 }
             )
 
@@ -526,7 +564,10 @@ def run_campaign(
             backend_factory=_backend_for_scenario,
             on_block_completed=on_evaluation_block,
         )
-        evaluation_summaries, paired = _evaluation_summaries(evaluation)
+        evaluation_summaries, paired = _evaluation_summaries(
+            evaluation,
+            evaluation_blocks,
+        )
         policy_states = _policy_rows(actions, policy.q_table, state_visits)
         episode_rows = [
             {

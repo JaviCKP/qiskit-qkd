@@ -89,6 +89,34 @@ las diferencias emparejadas, la tabla Q, el digest de la política y una figura
 en PNG y SVG. La estimación de información de Eve es un diagnóstico interno
 para entrenamiento fuera de línea y no una observación de un enlace físico.
 
+### Contraste en fibra y con cuentas oscuras
+
+La segunda campaña evita trasladar una tabla Q aprendida en condiciones
+ideales a un entorno distinto. Entrena dos políticas independientes con la
+misma escala y los mismos hiperparámetros: una en el escenario ideal y otra en
+20 km de fibra, con 0,2 dB/km de atenuación, un detector umbral del 25 % de
+eficiencia y una probabilidad declarada de clic oscuro por puerta. Después
+congela cada artefacto y repite la comparación emparejada con las cinco líneas
+base. Un barrido adicional, ejecutado sin Eve, separa el crecimiento de la
+QBER debido al receptor de los cambios provocados por la política.
+
+El perfil de tesis utiliza 4096 pulsos por bloque, 100 episodios de
+entrenamiento y 50 episodios reservados de ocho bloques:
+
+```powershell
+uv run --locked --extra aer --extra plot python -m experiments.tfg.adaptive_eve_physical_campaign --profile thesis --output-dir ..\tfg_adaptive_eve_physical_run
+```
+
+El paquete contiene las dos campañas completas, los datos crudos y agregados
+del barrido de cuentas oscuras, una comparación gráfica en PNG y SVG y un
+manifiesto recursivo con los hashes de todos los archivos. La configuración del
+detector se plantea como una condición de esfuerzo explícita; no pretende
+describir por sí sola el rendimiento de cualquier receptor comercial.
+Para una ejecución final, el comando exige que el árbol de Git esté limpio y
+sitúa la salida fuera del checkout, de modo que los propios artefactos no
+alteren el estado registrado. La opción `--allow-source-dirty` queda reservada
+para pruebas exploratorias y conserva en el manifiesto las rutas modificadas.
+
 ## Añadir un experimento
 
 1. Cree `experiments/tfg/expNN_nombre.py` con una función `main()`.
