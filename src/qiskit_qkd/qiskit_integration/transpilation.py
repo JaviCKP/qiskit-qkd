@@ -2,15 +2,100 @@
 
 from __future__ import annotations
 
+import threading
+import weakref
+from collections import OrderedDict
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from qiskit import QuantumCircuit, transpile
+from qiskit import QuantumCircuit
 from qiskit.transpiler import generate_preset_pass_manager
 
 from qiskit_qkd._json import JSONObject
 from qiskit_qkd._validation import require_non_negative_int
+
+_MAX_PASS_MANAGER_CACHE_ENTRIES = 32
+_SINGLE_PROCESS_MAX_QUBITS = 4
+_PASS_MANAGER_CACHE_LOCK = threading.Lock()
+_PASS_MANAGER_CACHE: OrderedDict[
+    tuple[int, int | None, tuple[str, ...] | None, int | None, int | None],
+    tuple[weakref.ReferenceType[Any] | None, weakref.ReferenceType[Any] | None, Any],
+] = OrderedDict()
+
+
+def _cached_pass_manager(
+    *,
+    optimization_level: int,
+    seed_transpiler: int | None,
+    basis_gates: tuple[str, ...] | None,
+    backend: Any | None,
+    target: Any | None,
+) -> Any:
+    """Return a cached preset PassManager without retaining backend/target refs."""
+
+    backend_ref: weakref.ReferenceType[Any] | None = None
+    target_ref: weakref.ReferenceType[Any] | None = None
+    cacheable = True
+    try:
+        if backend is not None:
+            backend_ref = weakref.ref(backend)
+        if target is not None:
+            target_ref = weakref.ref(target)
+    except TypeError:
+        cacheable = False
+
+    if not cacheable:
+        return generate_preset_pass_manager(
+            optimization_level=optimization_level,
+            backend=backend,
+            target=target,
+            basis_gates=list(basis_gates) if basis_gates else None,
+            seed_transpiler=seed_transpiler,
+        )
+
+    key = (
+        optimization_level,
+        seed_transpiler,
+        basis_gates,
+        None if backend is None else id(backend),
+        None if target is None else id(target),
+    )
+    with _PASS_MANAGER_CACHE_LOCK:
+        cached = _PASS_MANAGER_CACHE.get(key)
+        if cached is not None:
+            cached_backend_ref, cached_target_ref, pass_manager = cached
+            backend_matches = (
+                backend is None and cached_backend_ref is None
+            ) or (cached_backend_ref is not None and cached_backend_ref() is backend)
+            target_matches = (
+                target is None and cached_target_ref is None
+            ) or (cached_target_ref is not None and cached_target_ref() is target)
+            if backend_matches and target_matches:
+                _PASS_MANAGER_CACHE.move_to_end(key)
+                return pass_manager
+            del _PASS_MANAGER_CACHE[key]
+
+    pass_manager = generate_preset_pass_manager(
+        optimization_level=optimization_level,
+        backend=backend,
+        target=target,
+        basis_gates=list(basis_gates) if basis_gates else None,
+        seed_transpiler=seed_transpiler,
+    )
+    with _PASS_MANAGER_CACHE_LOCK:
+        _PASS_MANAGER_CACHE[key] = (backend_ref, target_ref, pass_manager)
+        _PASS_MANAGER_CACHE.move_to_end(key)
+        while len(_PASS_MANAGER_CACHE) > _MAX_PASS_MANAGER_CACHE_ENTRIES:
+            _PASS_MANAGER_CACHE.popitem(last=False)
+    return pass_manager
+
+
+def clear_pass_manager_cache() -> None:
+    """Clear the cached preset PassManager instances."""
+
+    with _PASS_MANAGER_CACHE_LOCK:
+        _PASS_MANAGER_CACHE.clear()
 
 
 def _normalize_basis_gates(value: Sequence[str] | None) -> tuple[str, ...] | None:
@@ -57,24 +142,28 @@ class TranspilationOptions:
     ) -> list[QuantumCircuit]:
         """Transpile circuits while preserving circuit metadata."""
 
+        circuit_list = list(circuits)
+        if not circuit_list:
+            return []
         effective_backend = self.backend if self.backend is not None else backend
-        if effective_backend is not None or self.target is not None:
-            pass_manager = generate_preset_pass_manager(
-                optimization_level=self.optimization_level,
-                backend=effective_backend,
-                target=self.target,
-                basis_gates=list(self.basis_gates) if self.basis_gates else None,
-                seed_transpiler=self.seed_transpiler,
-            )
-            transpiled = pass_manager.run(list(circuits))
-            return list(transpiled) if isinstance(transpiled, list) else [transpiled]
-
-        transpiled = transpile(
-            list(circuits),
+        pass_manager = _cached_pass_manager(
             optimization_level=self.optimization_level,
-            basis_gates=list(self.basis_gates) if self.basis_gates else None,
             seed_transpiler=self.seed_transpiler,
+            basis_gates=self.basis_gates,
+            backend=effective_backend,
+            target=self.target,
         )
+        # Small QKD circuits (1-2 qubits) spend orders of magnitude more time
+        # forking/pickling across worker processes than transpiling inline.
+        num_processes = (
+            1
+            if all(
+                circuit.num_qubits <= _SINGLE_PROCESS_MAX_QUBITS
+                for circuit in circuit_list
+            )
+            else None
+        )
+        transpiled = pass_manager.run(circuit_list, num_processes=num_processes)
         return list(transpiled) if isinstance(transpiled, list) else [transpiled]
 
     def to_dict(self) -> JSONObject:

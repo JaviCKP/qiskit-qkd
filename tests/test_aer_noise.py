@@ -371,3 +371,134 @@ def test_transpilation_preserves_aer_channel_noise_marker() -> None:
     assert backend.last_circuits[0].count_ops()["id"] == 1
     assert result.qiskit["transpilation"]["optimization_level"] == 0
     assert result.qiskit["transpilation"]["requested_optimization_level"] == 1
+
+
+def test_grouped_aer_bb84_caches_templates_and_is_reproducible() -> None:
+    scenario = Scenario(
+        pulses=1_024,
+        clock_rate_hz=1_000_000.0,
+        seed=20260825,
+        channel=ChannelConfig(depolarizing_probability=0.06),
+    )
+
+    first = BB84Protocol().run(scenario)
+    second = BB84Protocol().run(scenario)
+
+    assert first.metrics == second.metrics
+    assert first.classical == second.classical
+    assert first.qiskit["circuit_count"] == scenario.pulses
+    assert first.qiskit["constructed_circuit_count"] <= 8
+    assert sum(first.qiskit["counts_by_outcome"].values()) == scenario.pulses
+    assert first.metrics.qber == pytest.approx(0.03, abs=0.025)
+
+
+def test_grouped_aer_e91_caches_templates_and_is_reproducible() -> None:
+    scenario = Scenario(
+        pulses=512,
+        clock_rate_hz=1_000_000.0,
+        seed=20260826,
+        protocol=ProtocolConfig(name="e91"),
+        source=SourceConfig(kind="entangled_pair", emission_probability=1.0),
+        channel=ChannelConfig(kind="ideal", depolarizing_probability=0.10),
+        detector=DetectorConfig(kind="threshold", efficiency=1.0),
+        e91=E91Config(),
+    )
+
+    first = E91Protocol().run(scenario)
+    second = E91Protocol().run(scenario)
+
+    assert first.metrics == second.metrics
+    assert first.bell == second.bell
+    assert first.qiskit["circuit_count"] == scenario.pulses
+    assert first.qiskit["constructed_circuit_count"] <= 9
+    assert sum(first.qiskit["counts_by_outcome"].values()) == scenario.pulses
+    assert first.metrics.chsh_s is not None
+    assert 2.0 < first.metrics.chsh_s < 2.83
+
+
+def test_backend_from_scenario_reuses_aer_runtime_across_sweeps_and_seeds() -> None:
+    from qiskit_qkd.backends.qiskit_sampler import clear_aer_runtime_caches
+
+    clear_aer_runtime_caches()
+    first_scenario = Scenario(
+        pulses=64,
+        clock_rate_hz=1_000_000.0,
+        seed=101,
+        channel=ChannelConfig(
+            kind="fiber",
+            distance_km=10.0,
+            depolarizing_probability=0.05,
+        ),
+    )
+    second_scenario = Scenario(
+        pulses=64,
+        clock_rate_hz=1_000_000.0,
+        seed=102,
+        channel=ChannelConfig(
+            kind="fiber",
+            distance_km=35.0,
+            depolarizing_probability=0.05,
+        ),
+    )
+
+    first_backend = backend_from_scenario(first_scenario)
+    second_backend = backend_from_scenario(second_scenario)
+
+    assert first_backend is not second_backend
+    assert first_backend.noise_model is second_backend.noise_model
+    assert (
+        first_backend._transpilation_backend is second_backend._transpilation_backend
+    )
+    assert first_backend.sampler is second_backend.sampler
+    assert first_backend.provenance()["backend_seed"] == 101
+    assert second_backend.provenance()["backend_seed"] == 102
+    assert first_backend.provenance()["seed_simulator"] == 101
+    assert second_backend.provenance()["seed_simulator"] == 102
+
+
+def test_transpilation_options_caches_preset_pass_manager(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from qiskit_aer import AerSimulator
+
+    from qiskit_qkd.qiskit_integration import CircuitFactory
+    from qiskit_qkd.qiskit_integration import transpilation as transpilation_module
+
+    transpilation_module.clear_pass_manager_cache()
+    original = transpilation_module.generate_preset_pass_manager
+    build_calls = 0
+
+    def counting_pm(*args, **kwargs):
+        nonlocal build_calls
+        build_calls += 1
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(
+        transpilation_module,
+        "generate_preset_pass_manager",
+        counting_pm,
+    )
+    scenario = Scenario(
+        pulses=1,
+        clock_rate_hz=1_000_000.0,
+        seed=43,
+        channel=ChannelConfig(depolarizing_probability=0.05),
+    )
+    adapter = _aer_noise_adapter().from_scenario(scenario)
+    aer_backend = AerSimulator(noise_model=adapter.noise_model)
+    options = _transpilation_options()(
+        optimization_level=1,
+        seed_transpiler=43,
+        basis_gates=("rx", "ry", "rz", "sx", "x", "cx", "id"),
+    )
+    circuits = [
+        CircuitFactory.bb84_prepare_measure(0, "Z", "Z"),
+        CircuitFactory.bb84_prepare_measure(1, "X", "X"),
+    ]
+
+    first = options.run(circuits, backend=aer_backend)
+    second = options.run(circuits, backend=aer_backend)
+
+    assert build_calls == 1
+    assert first == second
+    assert [c.metadata for c in first] == [c.metadata for c in circuits]
