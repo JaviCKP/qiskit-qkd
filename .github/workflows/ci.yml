@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   python:
     name: Python ${{ matrix.python-version }}
@@ -51,6 +55,13 @@ jobs:
       - run: npm test
       - run: npm run lint
       - run: npm run build
+      - name: Upload built panel assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: panel-web-dist
+          path: panel/web/dist
+          retention-days: 1
+          if-no-files-found: error
 
   e2e:
     name: Chromium end-to-end
@@ -74,9 +85,11 @@ jobs:
       - name: Install frontend dependencies
         working-directory: panel/web
         run: npm ci
-      - name: Build panel assets
-        working-directory: panel/web
-        run: npm run build
+      - name: Download built panel assets
+        uses: actions/download-artifact@v4
+        with:
+          name: panel-web-dist
+          path: panel/web/dist
       - name: Install Chromium
         working-directory: panel/web
         run: npx playwright install --with-deps chromium

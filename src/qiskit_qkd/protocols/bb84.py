@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
@@ -109,6 +110,15 @@ class BB84Protocol:
         event_sample: list[Event] = []
         events_seen = 0
         bob_basis_by_slot: dict[int, str] = {}
+        pruned_slots_below = 0
+        timing_policy = timing_context.timing.slot_assignment_policy
+        timing_jitter_std_s = timing_context.timing.jitter_std_s
+        bob_slot_period_s = timing_context.slot_period_s * (
+            1.0 + timing_context.timing.clock_drift_ppm * 1e-6
+        )
+        can_prune_bob_slots = (
+            timing_policy != "nearest" or timing_jitter_std_s == 0.0
+        )
         alice_sifted_bits: list[int] = []
         bob_sifted_bits: list[int] = []
         emitted = 0
@@ -437,11 +447,25 @@ class BB84Protocol:
                 _check_cancellation(cancellation_check)
                 consume(pending[:batch_limit])
                 del pending[:batch_limit]
+                if can_prune_bob_slots:
+                    min_needed = self._min_retained_bob_slot(
+                        pending=pending,
+                        next_index=index + 1,
+                        timing_policy=timing_policy,
+                        slot_period_s=timing_context.slot_period_s,
+                        clock_offset_s=timing_context.timing.clock_offset_s,
+                        bob_slot_period_s=bob_slot_period_s,
+                    )
+                    if min_needed > pruned_slots_below:
+                        for slot in range(pruned_slots_below, min_needed):
+                            bob_basis_by_slot.pop(slot, None)
+                        pruned_slots_below = min_needed
                 _check_cancellation(cancellation_check)
         if pending:
             _check_cancellation(cancellation_check)
             consume(pending)
             _check_cancellation(cancellation_check)
+        bob_basis_by_slot.clear()
 
         metrics = self._metrics_from_counts(
             scenario,
@@ -501,6 +525,32 @@ class BB84Protocol:
             or round_.signal_assigned_slot in bob_basis_by_slot
             for round_ in rounds
         )
+
+    @staticmethod
+    def _min_retained_bob_slot(
+        *,
+        pending: Sequence[PreparedRound],
+        next_index: int,
+        timing_policy: str,
+        slot_period_s: float,
+        clock_offset_s: float,
+        bob_slot_period_s: float,
+    ) -> int:
+        if timing_policy != "nearest":
+            return pending[0].index if pending else next_index
+        min_future = max(
+            0,
+            math.floor(
+                (next_index * slot_period_s - clock_offset_s) / bob_slot_period_s,
+            )
+            - 1,
+        )
+        min_needed = min_future
+        for round_ in pending:
+            slot = round_.signal_assigned_slot
+            if slot is not None and slot < min_needed:
+                min_needed = slot
+        return min_needed
 
     @staticmethod
     def _measure_batch(
