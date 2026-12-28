@@ -271,3 +271,157 @@ def test_timing_context_reuses_invariants_without_changing_assignment() -> None:
         context=context,
     )
     assert optimized == legacy
+
+
+def test_bb84_prunes_bob_basis_window_and_preserves_outputs(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    observed_sizes: list[int] = []
+    original_check = BB84Protocol._assigned_bob_bases_are_known
+
+    def spy_assigned_known(rounds, bob_basis_by_slot):
+        observed_sizes.append(len(bob_basis_by_slot))
+        return original_check(rounds, bob_basis_by_slot)
+
+    monkeypatch.setattr(
+        BB84Protocol,
+        "_assigned_bob_bases_are_known",
+        staticmethod(spy_assigned_known),
+    )
+
+    scenario = Scenario(
+        pulses=1_024,
+        clock_rate_hz=1_000_000.0,
+        seed=20260812,
+        event_sample_size=16,
+        post_processing=PostProcessingConfig(qber_abort_threshold=None),
+    )
+    backend = QiskitSamplerBackend(seed=scenario.seed, max_circuits_per_job=64)
+    result = BB84Protocol().run(scenario, backend=backend)
+
+    assert observed_sizes
+    assert max(observed_sizes) <= 64
+    assert result.metrics.pulses == 1_024
+    assert result.metrics.sifted > 400
+    assert result.metrics.errors == 0
+
+
+def test_bb84_nearest_slot_pruning_handles_offsets_and_jitter(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    cases = (
+        TimingConfig(
+            clock_offset_s=-3e-6,
+            slot_assignment_policy="nearest",
+        ),
+        TimingConfig(
+            clock_offset_s=3e-6,
+            slot_assignment_policy="nearest",
+        ),
+        TimingConfig(
+            clock_offset_s=0.0,
+            jitter_std_s=5e-7,
+            slot_assignment_policy="nearest",
+        ),
+    )
+    original_min_retained = BB84Protocol._min_retained_bob_slot
+    for timing in cases:
+        scenario = Scenario(
+            pulses=300,
+            clock_rate_hz=1_000_000.0,
+            seed=505,
+            detector=DetectorConfig(
+                kind="threshold",
+                efficiency=1.0,
+                dark_count_rate_hz=0.0,
+                gate_width_s=1e-7,
+            ),
+            timing=timing,
+            post_processing=PostProcessingConfig(qber_abort_threshold=None),
+        )
+        pruned = BB84Protocol().run(
+            scenario,
+            backend=QiskitSamplerBackend(seed=scenario.seed, max_circuits_per_job=32),
+        )
+        monkeypatch.setattr(
+            BB84Protocol,
+            "_min_retained_bob_slot",
+            staticmethod(lambda **_kwargs: 0),
+        )
+        unpruned = BB84Protocol().run(
+            scenario,
+            backend=QiskitSamplerBackend(seed=scenario.seed, max_circuits_per_job=32),
+        )
+        monkeypatch.setattr(
+            BB84Protocol,
+            "_min_retained_bob_slot",
+            staticmethod(original_min_retained),
+        )
+        assert pruned.metrics == unpruned.metrics
+        assert pruned.classical == unpruned.classical
+        assert pruned.event_sample == unpruned.event_sample
+
+
+def test_e91_advance_preparation_rng_matches_prepare_round_bit_exact() -> None:
+    from qiskit_qkd.channels import channel_from_config
+    from qiskit_qkd.reproducibility import make_rng
+    from qiskit_qkd.sources import source_from_config
+
+    base = _e91_scenario(pulses=257, seed=909)
+    cases = (
+        base,
+        replace(
+            base,
+            source=SourceConfig(kind="entangled_pair", emission_probability=0.75),
+            channel=ChannelConfig(kind="fiber", distance_km=20.0),
+            timing=TimingConfig(
+                jitter_std_s=2e-7,
+                propagation_delay_s=1e-6,
+                slot_assignment_policy="nearest",
+            ),
+        ),
+        replace(
+            base,
+            channel=ChannelConfig(
+                kind="free_space",
+                distance_km=5.0,
+                scintillation_sigma=0.3,
+                pointing_jitter_rad=1e-6,
+            ),
+            timing=TimingConfig(jitter_std_s=1e-9),
+        ),
+        replace(
+            base,
+            e91=E91Config(pair_emission_model="poisson", pair_mean=2.0),
+            channel=ChannelConfig(kind="fiber", distance_km=10.0),
+            timing=TimingConfig(jitter_std_s=1e-8),
+        ),
+    )
+    for scenario in cases:
+        timing_context = timing_context_from_scenario(scenario)
+        ref_rng = make_rng(scenario.seed)
+        ref_source = source_from_config(scenario.source)
+        ref_channel = channel_from_config(scenario.channel)
+        for index in range(scenario.pulses):
+            E91Protocol._prepare_round(
+                index=index,
+                scenario=scenario,
+                source=ref_source,
+                channel=ref_channel,
+                rng=ref_rng,
+                timing_context=timing_context,
+            )
+
+        fast_rng = make_rng(scenario.seed)
+        fast_source = source_from_config(scenario.source)
+        fast_channel = channel_from_config(scenario.channel)
+        E91Protocol._advance_preparation_rng(
+            scenario=scenario,
+            source=fast_source,
+            channel=fast_channel,
+            rng=fast_rng,
+            timing_context=timing_context,
+            block_limit=32,
+            cancellation_check=None,
+        )
+        assert fast_rng.getstate() == ref_rng.getstate()

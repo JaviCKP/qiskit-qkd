@@ -27,7 +27,7 @@ from qiskit_qkd.postprocessing import (
 )
 from qiskit_qkd.reproducibility import make_rng
 from qiskit_qkd.results import Event, Metrics, SimulationResult
-from qiskit_qkd.sources import source_from_config
+from qiskit_qkd.sources import EntangledPairSource, source_from_config
 from qiskit_qkd.sources.single_photon import _sample_poisson
 from qiskit_qkd.timing import (
     TimingContext,
@@ -272,18 +272,15 @@ class E91Protocol:
         preparation_rng = make_rng(scenario.seed)
         preparation_source = source_from_config(scenario.source)
         preparation_channel = channel_from_config(scenario.channel)
-        for start in range(0, scenario.pulses, block_limit):
-            _check_cancellation(cancellation_check)
-            stop = min(start + block_limit, scenario.pulses)
-            for index in range(start, stop):
-                self._prepare_round(
-                    index=index,
-                    scenario=scenario,
-                    source=preparation_source,
-                    channel=preparation_channel,
-                    rng=preparation_rng,
-                    timing_context=timing_context,
-                )
+        self._advance_preparation_rng(
+            scenario=scenario,
+            source=preparation_source,
+            channel=preparation_channel,
+            rng=preparation_rng,
+            timing_context=timing_context,
+            block_limit=block_limit,
+            cancellation_check=cancellation_check,
+        )
         _check_cancellation(cancellation_check)
 
         # ``preparation_rng`` now has exactly the state used by the historical
@@ -567,6 +564,120 @@ class E91Protocol:
             event_sample=event_sample,
             aggregated=aggregated,
         )
+
+    @staticmethod
+    def _advance_preparation_rng(
+        *,
+        scenario: Scenario,
+        source: Any,
+        channel: Any,
+        rng: random.Random,
+        timing_context: TimingContext,
+        block_limit: int,
+        cancellation_check: CancellationCheck | None,
+    ) -> None:
+        """Advance ``rng`` across all preparation draws without allocating rounds.
+
+        This reproduces the exact ``random.Random`` state reached after running
+        :meth:`_prepare_round` for ``0..scenario.pulses - 1`` while avoiding
+        per-pulse ``EmissionEvent``, ``TimingOutcome``, and ``PreparedE91Round``
+        allocations and timing arithmetic.
+        """
+
+        pulses = scenario.pulses
+        alice_angle_count = len(scenario.e91.alice_angles_rad)
+        bob_angle_count = len(scenario.e91.bob_angles_rad)
+        jitter_std_s = timing_context.timing.jitter_std_s
+        is_bernoulli = scenario.e91.pair_emission_model == "bernoulli"
+        is_builtin_source = is_bernoulli and type(source) is EntangledPairSource
+        emission_probability = (
+            source.emission_probability if is_builtin_source else 0.0
+        )
+        poisson_mean = (
+            0.0
+            if is_bernoulli
+            else (
+                scenario.e91.pair_mean
+                if scenario.e91.pair_mean is not None
+                else getattr(source, "emission_probability", 1.0)
+            )
+        )
+        has_sample_transmittance = hasattr(channel, "sample_transmittance")
+        has_fixed_transmittance = (
+            not has_sample_transmittance and hasattr(channel, "transmittance")
+        )
+        fixed_transmittance = (
+            require_probability("channel.transmittance", channel.transmittance())
+            if has_fixed_transmittance
+            else 0.0
+        )
+        slot_period_s = timing_context.slot_period_s
+        rand = rng.random
+        randrange = rng.randrange
+        gauss = rng.gauss
+
+        if is_builtin_source and has_fixed_transmittance and not jitter_std_s:
+            for start in range(0, pulses, block_limit):
+                _check_cancellation(cancellation_check)
+                stop = min(start + block_limit, pulses)
+                for _ in range(start, stop):
+                    if rand() < emission_probability:
+                        rand()
+                    randrange(alice_angle_count)
+                    randrange(bob_angle_count)
+            return
+
+        for start in range(0, pulses, block_limit):
+            _check_cancellation(cancellation_check)
+            stop = min(start + block_limit, pulses)
+            for index in range(start, stop):
+                if is_builtin_source:
+                    pair_count = 1 if rand() < emission_probability else 0
+                elif is_bernoulli:
+                    pair_count, _ = _sample_e91_pair_count(
+                        scenario=scenario,
+                        source=source,
+                        rng=rng,
+                        time_s=index * slot_period_s,
+                    )
+                else:
+                    pair_count = _sample_poisson(rng, poisson_mean)
+
+                if pair_count <= 0:
+                    bob_transmitted = False
+                elif has_fixed_transmittance:
+                    if pair_count == 1:
+                        bob_transmitted = rand() < fixed_transmittance
+                    else:
+                        survived = 0
+                        for _ in range(pair_count):
+                            if rand() < fixed_transmittance:
+                                survived += 1
+                        bob_transmitted = survived > 0
+                elif has_sample_transmittance:
+                    survived = 0
+                    for _ in range(pair_count):
+                        eta = require_probability(
+                            "channel.sample_transmittance",
+                            channel.sample_transmittance(rng),
+                        )
+                        if rand() < eta:
+                            survived += 1
+                    bob_transmitted = survived > 0
+                else:
+                    bob_transmitted = (
+                        _sample_surviving_photon_number(
+                            channel=channel,
+                            photon_number=pair_count,
+                            rng=rng,
+                        )
+                        > 0
+                    )
+
+                if bob_transmitted and jitter_std_s:
+                    gauss(0.0, jitter_std_s)
+                randrange(alice_angle_count)
+                randrange(bob_angle_count)
 
     @staticmethod
     def _prepare_round(
