@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import random
-from collections import OrderedDict
+import threading
+import weakref
+from collections import Counter, OrderedDict
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from importlib import metadata
@@ -28,6 +30,108 @@ from qiskit_qkd.qiskit_integration import CircuitFactory, TranspilationOptions
 from qiskit_qkd.qiskit_integration.transpilation import (
     disabled_transpilation_summary,
 )
+
+_MAX_AER_CACHE_ENTRIES = 16
+_AER_CACHE_LOCK = threading.Lock()
+_AER_SCENARIO_ADAPTER_CACHE: OrderedDict[
+    tuple[str, float, float, float, float, float],
+    tuple[Any, JSONObject],
+] = OrderedDict()
+_AER_RUNTIME_CACHE: OrderedDict[
+    int,
+    tuple[weakref.ReferenceType[Any], Any, Any],
+] = OrderedDict()
+
+
+def _scenario_aer_cache_key(
+    scenario: Any,
+) -> tuple[str, float, float, float, float, float]:
+    """Return the hashable key identifying the Aer noise model for ``scenario``."""
+
+    protocol_name = getattr(
+        getattr(scenario, "protocol", None),
+        "name",
+        "",
+    ).lower()
+    protocol_kind = "e91" if protocol_name == "e91" else "bb84"
+    return (protocol_kind, *_scenario_aer_signature(scenario))
+
+
+def _cached_aer_noise_for_scenario(scenario: Any) -> tuple[Any, JSONObject]:
+    """Build or reuse the immutable Aer NoiseModel and summary for ``scenario``."""
+
+    key = _scenario_aer_cache_key(scenario)
+    with _AER_CACHE_LOCK:
+        cached = _AER_SCENARIO_ADAPTER_CACHE.get(key)
+        if cached is not None:
+            _AER_SCENARIO_ADAPTER_CACHE.move_to_end(key)
+            noise_model, summary = cached
+            return noise_model, dict(summary)
+
+    from qiskit_qkd.qiskit_integration.noise import AerNoiseModelAdapter
+
+    adapter = AerNoiseModelAdapter.from_scenario(scenario)
+    noise_model = adapter.noise_model
+    summary = adapter.summary()
+    with _AER_CACHE_LOCK:
+        _AER_SCENARIO_ADAPTER_CACHE[key] = (noise_model, summary)
+        _AER_SCENARIO_ADAPTER_CACHE.move_to_end(key)
+        while len(_AER_SCENARIO_ADAPTER_CACHE) > _MAX_AER_CACHE_ENTRIES:
+            _AER_SCENARIO_ADAPTER_CACHE.popitem(last=False)
+    return noise_model, dict(summary)
+
+
+def _cached_aer_simulator_and_sampler(noise_model: Any) -> tuple[Any, Any]:
+    """Build or reuse one AerSimulator + SamplerV2 pair per NoiseModel instance."""
+
+    try:
+        from qiskit_aer import AerSimulator  # type: ignore[import-not-found]
+        from qiskit_aer.primitives import (  # type: ignore[import-not-found]
+            SamplerV2,
+        )
+    except ImportError as exc:  # pragma: no cover - depends on optional extra
+        raise ImportError(
+            "Qiskit Aer is required when noise_model is provided.",
+        ) from exc
+
+    try:
+        noise_ref = weakref.ref(noise_model)
+    except TypeError:
+        simulator = AerSimulator(
+            noise_model=noise_model,
+            max_parallel_threads=1,
+        )
+        return simulator, SamplerV2.from_backend(simulator)
+
+    cache_key = id(noise_model)
+    with _AER_CACHE_LOCK:
+        cached = _AER_RUNTIME_CACHE.get(cache_key)
+        if cached is not None:
+            cached_ref, simulator, sampler = cached
+            if cached_ref() is noise_model:
+                _AER_RUNTIME_CACHE.move_to_end(cache_key)
+                return simulator, sampler
+            del _AER_RUNTIME_CACHE[cache_key]
+
+    simulator = AerSimulator(
+        noise_model=noise_model,
+        max_parallel_threads=1,
+    )
+    sampler = SamplerV2.from_backend(simulator)
+    with _AER_CACHE_LOCK:
+        _AER_RUNTIME_CACHE[cache_key] = (noise_ref, simulator, sampler)
+        _AER_RUNTIME_CACHE.move_to_end(cache_key)
+        while len(_AER_RUNTIME_CACHE) > _MAX_AER_CACHE_ENTRIES:
+            _AER_RUNTIME_CACHE.popitem(last=False)
+    return simulator, sampler
+
+
+def clear_aer_runtime_caches() -> None:
+    """Clear cached Aer NoiseModel, AerSimulator, and SamplerV2 instances."""
+
+    with _AER_CACHE_LOCK:
+        _AER_SCENARIO_ADAPTER_CACHE.clear()
+        _AER_RUNTIME_CACHE.clear()
 
 
 def _qiskit_aer_version() -> str | None:
@@ -152,14 +256,12 @@ def backend_from_scenario(
         if not scenario_requires_aer_noise(scenario):
             backend = QiskitSamplerBackend(seed=scenario.seed)
         else:
-            from qiskit_qkd.qiskit_integration.noise import AerNoiseModelAdapter
-
-            adapter = AerNoiseModelAdapter.from_scenario(scenario)
+            noise_model, noise_summary = _cached_aer_noise_for_scenario(scenario)
             backend = QiskitSamplerBackend(
                 seed=scenario.seed,
                 seed_simulator=scenario.seed,
-                noise_model=adapter.noise_model,
-                noise_summary=adapter.summary(),
+                noise_model=noise_model,
+                noise_summary=noise_summary,
             )
 
     _validate_backend_compatibility(scenario, backend)
@@ -255,6 +357,11 @@ class QiskitSamplerBackend:
         self._statevector_cache: OrderedDict[tuple[Any, ...], dict[str, float]] = (
             OrderedDict()
         )
+        self._bb84_template_cache: dict[tuple[Any, ...], QuantumCircuit] = {}
+        self._e91_template_cache: dict[tuple[Any, ...], QuantumCircuit] = {}
+        self._bb84_prepared_cache: dict[tuple[Any, ...], QuantumCircuit] = {}
+        self._e91_prepared_cache: dict[tuple[Any, ...], QuantumCircuit] = {}
+        self._prepared_cache_transpilation: TranspilationOptions | None = None
         self.reset_execution_summary()
 
     def reset_execution_summary(self) -> None:
@@ -273,6 +380,11 @@ class QiskitSamplerBackend:
         self.statevector_cache_misses = 0
         self.statevector_cache_evictions = 0
         self._statevector_cache.clear()
+        self._bb84_template_cache.clear()
+        self._e91_template_cache.clear()
+        self._bb84_prepared_cache.clear()
+        self._e91_prepared_cache.clear()
+        self._prepared_cache_transpilation = None
         self._effective_transpilation: TranspilationOptions | None = None
 
     def measure_bb84(
@@ -387,6 +499,15 @@ class QiskitSamplerBackend:
                     self.bb84_noiseless_statevector_used = True
                     self._record_execution(circuit, counts)
                     measured_bits.append(self._bit_from_counts(counts))
+                if cancellation_check is not None:
+                    cancellation_check()
+                continue
+            if self._can_run_grouped_aer():
+                if not batch:
+                    if cancellation_check is not None:
+                        cancellation_check()
+                    continue
+                self._measure_bb84_aer_grouped_batch(batch, measured_bits)
                 if cancellation_check is not None:
                     cancellation_check()
                 continue
@@ -510,6 +631,15 @@ class QiskitSamplerBackend:
                     self.e91_noiseless_statevector_used = True
                     self._record_execution(circuit, counts)
                     measured_pairs.append(self._bit_pair_from_counts(counts))
+                if cancellation_check is not None:
+                    cancellation_check()
+                continue
+            if self._can_run_grouped_aer():
+                if not batch:
+                    if cancellation_check is not None:
+                        cancellation_check()
+                    continue
+                self._measure_e91_aer_grouped_batch(batch, measured_pairs)
                 if cancellation_check is not None:
                     cancellation_check()
                 continue
@@ -728,21 +858,9 @@ class QiskitSamplerBackend:
     def _default_sampler(self) -> Any:
         if self.noise_model is None:
             return StatevectorSampler(seed=self.seed)
-        try:
-            from qiskit_aer import AerSimulator  # type: ignore[import-not-found]
-            from qiskit_aer.primitives import (  # type: ignore[import-not-found]
-                SamplerV2,
-            )
-        except ImportError as exc:  # pragma: no cover - depends on optional extra
-            raise ImportError(
-                "Qiskit Aer is required when noise_model is provided.",
-            ) from exc
-
-        backend_options: dict[str, Any] = {"noise_model": self.noise_model}
-        self._transpilation_backend = AerSimulator(noise_model=self.noise_model)
-        return SamplerV2(
-            options={"backend_options": backend_options},
-        )
+        simulator, sampler = _cached_aer_simulator_and_sampler(self.noise_model)
+        self._transpilation_backend = simulator
+        return sampler
 
     def _run_sampler(
         self,
@@ -753,12 +871,260 @@ class QiskitSamplerBackend:
         """Run one batch without restarting the default Aer random stream."""
 
         if self.noise_model is not None and not self._sampler_provided:
+            seed = self._sampler_job_rng.randrange(2**32)
+            if hasattr(self.sampler, "_seed"):
+                self.sampler._seed = seed
+                return self.sampler.run(circuits, shots=shots)
             sampler_type = type(self.sampler)
             self.sampler = sampler_type(
-                seed=self._sampler_job_rng.randrange(2**32),
+                seed=seed,
                 options={"backend_options": {"noise_model": self.noise_model}},
             )
         return self.sampler.run(circuits, shots=shots)
+
+    def _can_run_grouped_aer(self) -> bool:
+        return (
+            self.noise_model is not None
+            and not self._sampler_provided
+            and self._transpilation_backend is not None
+        )
+
+    def _prepare_grouped_templates(
+        self,
+        unique_specs: Sequence[tuple[Any, ...]],
+        raw_templates: Mapping[tuple[Any, ...], QuantumCircuit],
+        prepared_cache: dict[tuple[Any, ...], QuantumCircuit],
+    ) -> list[QuantumCircuit]:
+        if self.transpilation is None:
+            return [raw_templates[spec] for spec in unique_specs]
+        if self._prepared_cache_transpilation != self.transpilation:
+            self._bb84_prepared_cache.clear()
+            self._e91_prepared_cache.clear()
+            self._prepared_cache_transpilation = self.transpilation
+        missing_specs = [spec for spec in unique_specs if spec not in prepared_cache]
+        if missing_specs:
+            transpiled = self._prepare_circuits(
+                [raw_templates[spec] for spec in missing_specs],
+            )
+            for spec, circuit in zip(missing_specs, transpiled, strict=True):
+                prepared_cache[spec] = circuit
+        elif self._effective_transpilation is None:
+            self._effective_transpilation = self._transpilation_for_circuits(
+                [raw_templates[spec] for spec in unique_specs],
+            )
+        return [prepared_cache[spec] for spec in unique_specs]
+
+    def _run_aer_grouped_circuits(
+        self,
+        circuits: Sequence[QuantumCircuit],
+        shots_per_spec: Sequence[int],
+    ) -> list[list[str]]:
+        """Execute unique template circuits on the reused AerSimulator."""
+
+        if not circuits:
+            return []
+        max_shots = max(shots_per_spec)
+        min_shots = min(shots_per_spec)
+        if max_shots <= 2048 or max_shots <= 4 * min_shots:
+            seed = self._sampler_job_rng.randrange(2**32)
+            result = self._transpilation_backend.run(
+                list(circuits),
+                shots=max_shots,
+                seed_simulator=seed,
+                memory=True,
+            ).result()
+            return [
+                list(result.get_memory(index)[:needed])
+                for index, needed in enumerate(shots_per_spec)
+            ]
+
+        grouped_indices: dict[int, list[int]] = {}
+        for index, needed in enumerate(shots_per_spec):
+            grouped_indices.setdefault(needed, []).append(index)
+        memories: list[list[str]] = [[] for _ in circuits]
+        for needed, indices in grouped_indices.items():
+            seed = self._sampler_job_rng.randrange(2**32)
+            bucket_circuits = [circuits[index] for index in indices]
+            result = self._transpilation_backend.run(
+                bucket_circuits,
+                shots=needed,
+                seed_simulator=seed,
+                memory=True,
+            ).result()
+            for bucket_pos, original_index in enumerate(indices):
+                memories[original_index] = list(result.get_memory(bucket_pos))
+        return memories
+
+    def _measure_bb84_aer_grouped_batch(
+        self,
+        batch: Sequence[tuple[int, str, str, PreparedState | None]],
+        measured_bits: list[int],
+    ) -> None:
+        specifications: list[tuple[Any, ...]] = []
+        spec_counts: dict[tuple[Any, ...], int] = {}
+        rot_y = self.channel_rotation_y_rad
+        rot_z = self.channel_rotation_z_rad
+        for bit, alice_basis, bob_basis, prepared_state in batch:
+            preparation_bit_flip = (
+                prepared_state.preparation_error
+                and not prepared_state.preparation_error_applied
+                if prepared_state is not None
+                else self._sample_preparation_error()
+            )
+            source_preparation_error = (
+                prepared_state is not None and prepared_state.preparation_error
+            )
+            prepared_bit_meta = (
+                prepared_state.prepared_bit if source_preparation_error else None
+            )
+            spec = (
+                bit,
+                alice_basis,
+                bob_basis,
+                preparation_bit_flip,
+                source_preparation_error,
+                prepared_bit_meta,
+                rot_y,
+                rot_z,
+            )
+            specifications.append(spec)
+            spec_counts[spec] = spec_counts.get(spec, 0) + 1
+
+        unique_specs = list(spec_counts)
+        for spec in unique_specs:
+            if spec not in self._bb84_template_cache:
+                (
+                    bit,
+                    alice_basis,
+                    bob_basis,
+                    preparation_bit_flip,
+                    source_preparation_error,
+                    prepared_bit_meta,
+                    _,
+                    _,
+                ) = spec
+                circuit = CircuitFactory.bb84_prepare_measure(
+                    bit,
+                    alice_basis,
+                    bob_basis,
+                    preparation_bit_flip=preparation_bit_flip,
+                    channel_rotation_y_rad=rot_y,
+                    channel_rotation_z_rad=rot_z,
+                )
+                if source_preparation_error:
+                    circuit.metadata = dict(circuit.metadata or {})
+                    circuit.metadata["preparation_error"] = True
+                    circuit.metadata["prepared_bit"] = prepared_bit_meta
+                self._bb84_template_cache[spec] = circuit
+                self.constructed_circuit_count += 1
+
+        prepared_circuits = self._prepare_grouped_templates(
+            unique_specs,
+            self._bb84_template_cache,
+            self._bb84_prepared_cache,
+        )
+        shots = self.shots_per_circuit
+        shots_per_spec = [spec_counts[spec] * shots for spec in unique_specs]
+        memories = self._run_aer_grouped_circuits(prepared_circuits, shots_per_spec)
+
+        prepared_by_spec = dict(zip(unique_specs, prepared_circuits, strict=True))
+        memory_by_spec = dict(zip(unique_specs, memories, strict=True))
+        offsets = dict.fromkeys(unique_specs, 0)
+
+        if shots == 1:
+            for spec in specifications:
+                offset = offsets[spec]
+                outcome = memory_by_spec[spec][offset]
+                offsets[spec] = offset + 1
+                if outcome not in {"0", "1"}:
+                    raise ValueError(f"Expected single-bit counts, got {outcome!r}")
+                self._record_execution(prepared_by_spec[spec], {outcome: 1})
+                measured_bits.append(int(outcome))
+            return
+
+        for spec in specifications:
+            offset = offsets[spec]
+            end = offset + shots
+            offsets[spec] = end
+            counts = dict(Counter(memory_by_spec[spec][offset:end]))
+            self._record_execution(prepared_by_spec[spec], counts)
+            measured_bits.append(self._sample_bit_from_counts(counts))
+
+    def _measure_e91_aer_grouped_batch(
+        self,
+        batch: Sequence[tuple[float, float, str]],
+        measured_pairs: list[tuple[int, int]],
+    ) -> None:
+        specifications: list[tuple[Any, ...]] = []
+        spec_counts: dict[tuple[Any, ...], int] = {}
+        rot_y = self.channel_rotation_y_rad
+        rot_z = self.channel_rotation_z_rad
+        for alice_angle_rad, bob_angle_rad, bell_state in batch:
+            spec = (
+                alice_angle_rad,
+                bob_angle_rad,
+                bell_state,
+                self._sample_source_pair_error(),
+                rot_y,
+                rot_z,
+            )
+            specifications.append(spec)
+            spec_counts[spec] = spec_counts.get(spec, 0) + 1
+
+        unique_specs = list(spec_counts)
+        for spec in unique_specs:
+            if spec not in self._e91_template_cache:
+                (
+                    alice_angle_rad,
+                    bob_angle_rad,
+                    bell_state,
+                    source_pair_error,
+                    _,
+                    _,
+                ) = spec
+                circuit = CircuitFactory.e91_bell_measure(
+                    bell_state=bell_state,
+                    alice_angle_rad=alice_angle_rad,
+                    bob_angle_rad=bob_angle_rad,
+                    source_pair_error=source_pair_error,
+                    channel_rotation_y_rad=rot_y,
+                    channel_rotation_z_rad=rot_z,
+                )
+                self._e91_template_cache[spec] = circuit
+                self.constructed_circuit_count += 1
+
+        prepared_circuits = self._prepare_grouped_templates(
+            unique_specs,
+            self._e91_template_cache,
+            self._e91_prepared_cache,
+        )
+        shots = self.shots_per_circuit
+        shots_per_spec = [spec_counts[spec] * shots for spec in unique_specs]
+        memories = self._run_aer_grouped_circuits(prepared_circuits, shots_per_spec)
+
+        prepared_by_spec = dict(zip(unique_specs, prepared_circuits, strict=True))
+        memory_by_spec = dict(zip(unique_specs, memories, strict=True))
+        offsets = dict.fromkeys(unique_specs, 0)
+
+        if shots == 1:
+            for spec in specifications:
+                offset = offsets[spec]
+                outcome = memory_by_spec[spec][offset]
+                offsets[spec] = offset + 1
+                if len(outcome) != 2 or any(bit not in {"0", "1"} for bit in outcome):
+                    raise ValueError(f"Expected two-bit counts, got {outcome!r}")
+                self._record_execution(prepared_by_spec[spec], {outcome: 1})
+                measured_pairs.append((int(outcome[-1]), int(outcome[-2])))
+            return
+
+        self.e91_distribution_shots_per_circuit = shots
+        for spec in specifications:
+            offset = offsets[spec]
+            end = offset + shots
+            offsets[spec] = end
+            counts = dict(Counter(memory_by_spec[spec][offset:end]))
+            self._record_execution(prepared_by_spec[spec], counts)
+            measured_pairs.append(self._sample_bit_pair_from_counts(counts))
 
     def _prepare_circuits(
         self,
